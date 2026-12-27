@@ -1,0 +1,37 @@
+name: Bug report / Hata bildirimi
+description: Something does not work as expected / Bir şey beklendiği gibi çalışmıyor
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Ne oldu?
+      description: Include what you expected instead. / Bunun yerine ne beklediğinizi de yazın.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps / Adımlar
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where? / Nerede?
+      options: [Schematic / Şematik, PCB, 3D, Simulation or RF / Simülasyon veya RF, Manufacturing outputs / Üretim çıktıları, Library / Kütüphane, Saving or opening / Kaydetme veya açma, Other / Diğer]
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser or desktop version, operating system / Tarayıcı veya masaüstü sürümü, işletim sistemi
+  - type: textarea
+    id: more
+    attributes:
+      label: Screenshot or project file / Ekran görüntüsü veya proje dosyası
+      description: Attach only files you may publish. / Yalnızca herkese açık paylaşabileceğiniz dosyaları ekleyin.

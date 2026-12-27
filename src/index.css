@@ -1,0 +1,117 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, monospace;
+
+    /* Default Light Mode Tokens */
+    --bg-shell: #E9EFF6;
+    --bg-canvas: #F4F7FB;
+    --bg-panel: #FFFFFF;
+    --bg-panel-elevated: #F0F5FA;
+    --bg-hover: #E1EAF3;
+    --border-hairline: #C6D4E3;
+    --border-subtle: #DCE5F0;
+    --text-primary: #0E1B2A;
+    --text-secondary: #3E5168;
+    --text-muted: #637890;
+    --accent-gold: #C97B16;
+    --accent-cyan: #0B8CA3;
+    --accent-primary-rgb: 11, 140, 163;
+    --accent-secondary-rgb: 201, 123, 22;
+    --accent-glow-alpha: 0.14;
+    --grid-dot: rgba(14, 27, 42, 0.14);
+  }
+
+  .dark {
+    /* Default Cyber Navy Brand Identity */
+    --bg-shell: #070F1B;
+    --bg-canvas: #0A1423;
+    --bg-panel: #0F1C2E;
+    --bg-panel-elevated: #14253C;
+    --bg-hover: #1B314E;
+    --border-hairline: #1F3A56;
+    --border-subtle: #162940;
+    --text-primary: #F2F7FC;
+    --text-secondary: #B3C5DA;
+    --text-muted: #7890AD;
+    --accent-gold: #F2A93B;
+    --accent-cyan: #1CD4E8;
+    --accent-primary-rgb: 28, 212, 232;
+    --accent-secondary-rgb: 242, 169, 59;
+    --accent-glow-alpha: 0.18;
+    --grid-dot: rgba(120, 160, 200, 0.16);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    background-color: var(--bg-shell);
+    color: var(--text-primary);
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accent-aware subtle engineering glow helpers */
+.hl-card-primary {
+  border-color: rgba(var(--accent-primary-rgb), 0.48);
+  box-shadow: 0 0 24px -10px rgba(var(--accent-primary-rgb), var(--accent-glow-alpha));
+}
+
+.hl-card-secondary {
+  border-color: rgba(var(--accent-secondary-rgb), 0.45);
+  box-shadow: 0 0 24px -10px rgba(var(--accent-secondary-rgb), var(--accent-glow-alpha));
+}
+
+.hl-hero-gradient {
+  background:
+    radial-gradient(620px circle at 88% 25%, rgba(var(--accent-primary-rgb), var(--accent-glow-alpha)), transparent 65%),
+    radial-gradient(460px circle at 68% 85%, rgba(var(--accent-secondary-rgb), calc(var(--accent-glow-alpha) * 0.7)), transparent 65%),
+    var(--bg-panel);
+}
+
+/* Precision thin scrollbars for desktop panels */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(124, 144, 173, 0.28);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(124, 144, 173, 0.48);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

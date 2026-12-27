@@ -1,0 +1,23 @@
+name: Part missing or wrong / Eksik veya hatalı parça
+description: A symbol, footprint, pin map or 3D body / Sembol, footprint, pin eşlemesi veya 3B gövde
+labels: [library]
+body:
+  - type: input
+    id: part
+    attributes:
+      label: Manufacturer part number / Üretici parça numarası
+    validations:
+      required: true
+  - type: input
+    id: datasheet
+    attributes:
+      label: Link to the data sheet / Veri sayfası bağlantısı
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: What is missing or wrong? / Ne eksik veya hatalı?
+      description: Name the page or figure of the data sheet. / Veri sayfasındaki sayfa veya şekli belirtin.
+    validations:
+      required: true

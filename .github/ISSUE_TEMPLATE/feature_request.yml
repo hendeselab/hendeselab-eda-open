@@ -1,0 +1,15 @@
+name: Feature request / Özellik isteği
+description: Something the application should do / Uygulamanın yapmasını istediğiniz bir şey
+labels: [enhancement]
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: What are you trying to do? / Ne yapmaya çalışıyorsunuz?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How should it work? / Nasıl çalışmalı?
+      description: Other tools or screenshots help. / Başka araçlardan örnek veya ekran görüntüsü yardımcı olur.

@@ -1,0 +1,33 @@
+appId: org.devre-eda.app
+productName: Devre EDA
+copyright: Copyright © 2026 Devre EDA
+directories:
+  output: installation
+files:
+  - dist/**/*
+  - electron/**/*
+  - package.json
+  - "!node_modules/**/*"
+  - "!installation/**/*"
+  - "!release/**/*"
+npmRebuild: false
+forceCodeSigning: false
+win:
+  signAndEditExecutable: false
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  artifactName: Devre-EDA-${version}-${arch}-Setup.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Devre EDA
+portable:
+  artifactName: Devre-EDA-${version}-Portable-x64.${ext}
