@@ -8,7 +8,6 @@ import { cleanProjectName, freeName, projectFileName, projectFingerprint, saveSt
 import { cleanOutline, dragShapeHandle, freeBlock, insideShape, isFreeBlock, outlineFromStroke, placeShape, removeCorner, shapeBox, shapeHandles, titleSpot } from './schematicBlocks';
 import { parseProjectJson, runErc, serializeProject } from './edaRules';
 import type { SchematicAnnotation } from './types';
-import { upgradeStorage } from '../platform/storageUpgrade';
 
 const empty = () => createEmptyProject({ name: 'Deneme', sheetSize: 'A3', boardWidthMm: 80, boardHeightMm: 50, layers: 4 });
 
@@ -16,7 +15,7 @@ test('project names become file names every system accepts', () => {
   assert.equal(cleanProjectName('  Güç kartı: v2/3 '), 'Güç kartı v2 3');
   assert.equal(cleanProjectName('..gizli. '), 'gizli');
   assert.equal(cleanProjectName('CON'), 'CON_');
-  assert.equal(projectFileName('???'), 'Proje.devre.json');
+  assert.equal(projectFileName('???'), 'Proje.hleda.json');
   assert.equal(freeName('Kart', ['kart', 'KART 2']), 'Kart 3');
 });
 
@@ -40,19 +39,6 @@ test('save state follows the content, not the bookkeeping', () => {
     const back = parseProjectJson(serializeProject(p), createRcReferenceProject).project;
     assert.equal(saveState(back, record), 'saved', `${p.name} must be unchanged after opening its own file`);
   }
-});
-
-test('storage of an earlier build is taken over once', () => {
-  const data: Record<string, string> = { old_eda_workspace_v2: 'W', old_panel_layout_v1: 'P', other: 'x' };
-  const storage = new Proxy(data, {
-    get: (t, k) => (k === 'getItem' ? (n: string) => t[n] ?? null : k === 'setItem' ? (n: string, v: string) => void (t[n] = v) : t[k as string]),
-  }) as unknown as Storage;
-  upgradeStorage(storage);
-  assert.equal(data.devre_eda_workspace_v2, 'W');
-  assert.equal(data.devre_eda_panel_layout_v1, 'P');
-  data.old_eda_workspace_v2 = 'newer';
-  upgradeStorage(storage);
-  assert.equal(data.devre_eda_workspace_v2, 'W');
 });
 
 const frame: SchematicAnnotation = { uuid: 'f', type: 'section-box', sheetId: 's', x: 2, y: 3, x2: 12, y2: 9, text: 'POWER' };

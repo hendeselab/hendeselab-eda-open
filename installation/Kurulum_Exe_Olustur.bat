@@ -1,7 +1,7 @@
 @echo off
 setlocal
 echo ================================================================
-echo   Devre EDA - Windows Kurulum (.exe) Olusturucu
+echo   HendeseLab EDA - Windows Kurulum (.exe) Olusturucu
 echo ================================================================
 echo.
 

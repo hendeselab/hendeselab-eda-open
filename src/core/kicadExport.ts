@@ -134,7 +134,7 @@ export function generateKicadPcbSExpr(project: ProjectGraph): string {
   const lines: string[] = [
     '(kicad_pcb',
     '  (version 20221018)',
-    '  (generator devre_eda)',
+    '  (generator hendeselab_eda)',
     '  (general',
     `    (thickness ${n3(pcb.stackup.thicknessMm)})`,
     '  )',

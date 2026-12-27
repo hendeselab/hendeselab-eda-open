@@ -401,7 +401,7 @@ export const SchematicMenuBar: React.FC<SchematicMenuBarProps> = ({
                       label={L('İçe Aktar', 'Import')}
                     >
                       <MenuItem
-                        label={L('Şematik Sayfası İçe Aktar (.devre-sheet.json)...', 'Import Schematic Sheet (.devre-sheet.json)...')}
+                        label={L('Şematik Sayfası İçe Aktar (.hleda-sheet.json)...', 'Import Schematic Sheet (.hleda-sheet.json)...')}
                         onClick={actions.onImportSheetFile}
                       />
                       <Divider />
@@ -436,7 +436,7 @@ export const SchematicMenuBar: React.FC<SchematicMenuBarProps> = ({
                         onClick={actions.onExportSvgPlot}
                       />
                       <MenuItem
-                        label={L('Proje Dosyasının Kopyası (.devre.json)', 'Copy of the Project File (.devre.json)')}
+                        label={L('Proje Dosyasının Kopyası (.hleda.json)', 'Copy of the Project File (.hleda.json)')}
                         onClick={actions.onExportProjectJson}
                       />
                     </SubMenuGroup>
@@ -1003,7 +1003,7 @@ export const SchematicMenuBar: React.FC<SchematicMenuBarProps> = ({
                     )}
                     <MenuItem
                       icon={<HelpCircle className="w-3.5 h-3.5" />}
-                      label={L('Devre EDA Başlangıç Rehberi', 'Devre EDA Quickstart Guide')}
+                      label={L('HendeseLab EDA Başlangıç Rehberi', 'HendeseLab EDA Quickstart Guide')}
                       onClick={() => actions.onOpenDialog('help')}
                     />
                     <MenuItem
@@ -1022,7 +1022,7 @@ export const SchematicMenuBar: React.FC<SchematicMenuBarProps> = ({
                     <Divider />
                     <MenuItem
                       icon={<Info className="w-3.5 h-3.5" />}
-                      label={L('Devre EDA Hakkında', 'About Devre EDA')}
+                      label={L('HendeseLab EDA Hakkında', 'About HendeseLab EDA')}
                       testId="menu-help-about"
                       onClick={() => actions.onOpenDialog('about')}
                     />

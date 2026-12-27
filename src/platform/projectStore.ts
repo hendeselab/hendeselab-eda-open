@@ -69,14 +69,14 @@ interface FolderHandle {
   requestPermission(o: { mode: string }): Promise<string>;
 }
 interface PickerWindow {
-  desktopApp?: DesktopApi;
+  hendeseDesktop?: DesktopApi;
   showDirectoryPicker?: (o: object) => Promise<FolderHandle>;
   showSaveFilePicker?: (o: object) => Promise<FileHandle>;
   showOpenFilePicker?: (o: object) => Promise<FileHandle[]>;
 }
 const win = () => window as unknown as PickerWindow;
 
-export const desktopApi = (): DesktopApi | undefined => win().desktopApp;
+export const desktopApi = (): DesktopApi | undefined => win().hendeseDesktop;
 
 /** Closing a picker is an answer, not an error */
 async function orNull<T>(run: () => Promise<T>): Promise<T | null> {
@@ -89,7 +89,7 @@ async function orNull<T>(run: () => Promise<T>): Promise<T | null> {
 }
 
 // Handles survive a restart only in IndexedDB
-const DB = 'devre-eda-files';
+const DB = 'hendeselab-eda-files';
 function db<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open(DB, 1);
@@ -110,7 +110,7 @@ function db<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<
   });
 }
 
-const TYPES = [{ description: 'Devre EDA', accept: { 'application/json': ['.json'] } }];
+const TYPES = [{ description: 'HendeseLab EDA', accept: { 'application/json': ['.json'] } }];
 const uuidIn = (json: string): string | undefined => {
   try {
     return (JSON.parse(json) as { uuid?: string }).uuid;
@@ -225,7 +225,7 @@ function downloadStore(): ProjectStore {
       new Promise((resolve) => {
         const input = document.createElement('input');
         input.type = 'file';
-        input.accept = '.json,.devre';
+        input.accept = '.json,.hleda';
         input.onchange = async () => {
           const f = input.files?.[0];
           resolve(f ? { json: await f.text() } : null);
@@ -240,7 +240,7 @@ let store: ProjectStore | null = null;
 export function projectStore(): ProjectStore {
   if (store) return store;
   const w = win();
-  if (w.desktopApp?.projects) store = { kind: 'desktop', ...w.desktopApp.projects };
+  if (w.hendeseDesktop?.projects) store = { kind: 'desktop', ...w.hendeseDesktop.projects };
   else if (w.showDirectoryPicker && w.showSaveFilePicker && w.showOpenFilePicker) store = folderStore(w);
   else store = downloadStore();
   return store;

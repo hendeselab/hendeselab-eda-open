@@ -150,7 +150,7 @@ export const LibraryBuilderModal: React.FC<LibraryBuilderModalProps> = ({
   const [fpError, setFpError] = useState<string | null>(null);
 
   // ── Tab 3: External Library Importer State ──
-  const [importFilename, setImportFilename] = useState('custom_library.devrelib.json');
+  const [importFilename, setImportFilename] = useState('custom_library.hldlib.json');
   const [importRawText, setImportRawText] = useState('');
   const [importFeedback, setImportFeedback] = useState<{ ok: boolean; message: string } | null>(
     null
@@ -398,7 +398,7 @@ export const LibraryBuilderModal: React.FC<LibraryBuilderModalProps> = ({
             }`}
           >
             <Upload className="w-3.5 h-3.5" />
-            {L('Kütüphane İçe Aktar (.devrelib / KiCad)', 'Import Library (.devrelib / KiCad)')}
+            {L('Kütüphane İçe Aktar (.hldlib / KiCad)', 'Import Library (.hldlib / KiCad)')}
           </button>
         </div>
 
@@ -955,7 +955,7 @@ export const LibraryBuilderModal: React.FC<LibraryBuilderModalProps> = ({
             </div>
           )}
 
-          {/* ── TAB 3: EXTERNAL LIBRARY IMPORTER (.devrelib.json / .kicad_sym / .kicad_mod) ── */}
+          {/* ── TAB 3: EXTERNAL LIBRARY IMPORTER (.hldlib.json / .kicad_sym / .kicad_mod) ── */}
           {activeTab === 'import' && (
             <div className="space-y-4">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -970,8 +970,8 @@ export const LibraryBuilderModal: React.FC<LibraryBuilderModalProps> = ({
                       </div>
                       <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
                         {L(
-                          'Desteklenen biçimler: Ultra Librarian (.lbr / .kicad_mod / .kicad_sym), DigiKey/Mouser/Özdisan/JLCPCB (.csv), EasyEDA (.json), .devrelib.json',
-                          'Supported formats: Ultra Librarian (.lbr / .kicad_mod / .kicad_sym), DigiKey/Mouser/Ozdisan/JLCPCB (.csv), EasyEDA (.json), .devrelib.json'
+                          'Desteklenen biçimler: Ultra Librarian (.lbr / .kicad_mod / .kicad_sym), DigiKey/Mouser/Özdisan/JLCPCB (.csv), EasyEDA (.json), .hldlib.json',
+                          'Supported formats: Ultra Librarian (.lbr / .kicad_mod / .kicad_sym), DigiKey/Mouser/Ozdisan/JLCPCB (.csv), EasyEDA (.json), .hldlib.json'
                         )}
                       </div>
                     </div>
@@ -980,7 +980,7 @@ export const LibraryBuilderModal: React.FC<LibraryBuilderModalProps> = ({
                       {L('Dosya Seç', 'Choose File')}
                       <input
                         type="file"
-                        accept=".json,.devrelib,.kicad_sym,.kicad_mod,.lbr,.xml,.csv,.tsv"
+                        accept=".json,.hldlib,.kicad_sym,.kicad_mod,.lbr,.xml,.csv,.tsv"
                         onChange={handleFileUpload}
                         className="hidden"
                       />
@@ -991,8 +991,8 @@ export const LibraryBuilderModal: React.FC<LibraryBuilderModalProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       <label className="text-[11px] font-medium text-[var(--text-secondary)]">
                         {L(
-                          'Veya Kütüphane İçeriğini Yapıştırın (.devrelib.json / .kicad_sym / .kicad_mod):',
-                          'Or Paste Library Content (.devrelib.json / .kicad_sym / .kicad_mod):'
+                          'Veya Kütüphane İçeriğini Yapıştırın (.hldlib.json / .kicad_sym / .kicad_mod):',
+                          'Or Paste Library Content (.hldlib.json / .kicad_sym / .kicad_mod):'
                         )}
                       </label>
                       <input
@@ -1008,7 +1008,7 @@ export const LibraryBuilderModal: React.FC<LibraryBuilderModalProps> = ({
                       data-testid="builder-import-textarea"
                       value={importRawText}
                       onChange={(e) => setImportRawText(e.target.value)}
-                      placeholder={'(kicad_symbol_lib ... )  veya  (footprint ... )  veya  { "format": "devrelib-v1", "pack": { ... } }'}
+                      placeholder={'(kicad_symbol_lib ... )  veya  (footprint ... )  veya  { "format": "hldlib-v1", "pack": { ... } }'}
                       className="w-full p-2.5 rounded bg-[var(--bg-shell)] border border-[var(--border-hairline)] font-mono text-[11px] text-[var(--text-primary)] focus:outline-none focus:border-[#20B1C8] resize-y"
                     />
                     <div className="flex items-center justify-end gap-2">

@@ -39,12 +39,12 @@ export interface UserThemeConfig {
   glowLevel: ThemeGlowLevel;
 }
 
-export const THEME_STORAGE_KEY = 'devre_eda_theme_v2';
+export const THEME_STORAGE_KEY = 'hendeselab_eda_theme_v2';
 
 export const THEME_PRESETS: ThemePreset[] = [
   {
     id: 'cyber-navy',
-    name: 'Cyber Navy',
+    name: 'Hendese Cyber Navy',
     polarity: 'dark',
     swatches: ['#060D17', '#1CD4E8', '#F2A93B'],
     tokens: {

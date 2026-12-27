@@ -61,9 +61,9 @@ class GerberWriter {
     private readonly boardH: number
   ) {
     this.head.push(
-      `G04 Devre EDA Gerber RS-274X ${title}*`,
+      `G04 HendeseLab EDA Gerber RS-274X ${title}*`,
       `G04 Project: ${attr(project.name)} | Rev: ${project.revision} | Stackup: ${project.pcb.stackup.layers}L*`,
-      '%TF.GenerationSoftware,Devre EDA,EDA,1.0.0*%',
+      '%TF.GenerationSoftware,HendeseLab,EDA,1.0.0*%',
       `%TF.CreationDate,${project.updatedAt}*%`,
       `%TF.ProjectId,${attr(project.name)},${attr(project.uuid)},${project.revision}*%`,
       '%TF.SameCoordinates,Original*%',
@@ -427,7 +427,7 @@ export function generateExcellonDrill(
   const xy = (p: PtMm) => `X${p.x.toFixed(3)}Y${(h - p.y).toFixed(3)}`;
   const lines = [
     'M48',
-    '; Devre EDA Excellon NC Drill',
+    '; HendeseLab EDA Excellon NC Drill',
     `; Project: ${attr(project.name)} | Rev: ${project.revision}`,
     ...(plating === 'all'
       ? []
@@ -519,7 +519,7 @@ export function generateIpc356(
     body.push(record('317', m.netName, 'VIA', '', m.drillMm, true, 0, m, m.diaMm, m.diaMm, v.protection === 'none' ? 0 : 3));
   });
   return [
-    'C  Devre EDA IPC-D-356A netlist',
+    'C  HendeseLab EDA IPC-D-356A netlist',
     `P  JOB   ${project.name.replace(/[^\x20-\x7e]/g, '_')}`,
     'P  CODE  00',
     'P  UNITS CUST 0',
@@ -553,7 +553,7 @@ export function generateGerberJob(project: ProjectGraph, fabricationFiles: strin
   return JSON.stringify(
     {
       Header: {
-        GenerationSoftware: { Vendor: 'Devre EDA', Application: 'EDA', Version: '1.0.0' },
+        GenerationSoftware: { Vendor: 'HendeseLab', Application: 'EDA', Version: '1.0.0' },
         CreationDate: project.updatedAt,
       },
       GeneralSpecs: {

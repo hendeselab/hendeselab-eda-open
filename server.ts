@@ -60,7 +60,7 @@ function getProviderApiKey(provider: AiProviderId): string | null {
 
 function buildEdaSystemInstruction(lang: string): string {
   return [
-    'You are the integrated EDA Command Engine inside Devre EDA (Schematic, Multi-Layer PCB, SPICE, RF & DFM).',
+    'You are the integrated EDA Command Engine inside HendeseLab EDA (Schematic, Multi-Layer PCB, SPICE, RF & DFM).',
     `Always respond in the user's interface language (${lang.toUpperCase()}).`,
     'You MUST return strictly valid JSON matching this schema:',
     '{"reply":"concise engineering explanation","actions":[...]}',
@@ -107,7 +107,7 @@ async function fetchJsonWithLimits(
       signal: controller.signal,
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'Devre-EDA/1.0',
+        'User-Agent': 'HendeseLab-EDA/1.0',
         ...(init?.headers ?? {}),
       },
     });
@@ -454,7 +454,7 @@ async function startServer() {
     }
 
     const systemInstruction = buildEdaSystemInstruction(lang);
-    const userMessage = `Active Devre EDA Project Context:\n${projectContext}\n\nEngineer Command:\n${prompt}`;
+    const userMessage = `Active HendeseLab EDA Project Context:\n${projectContext}\n\nEngineer Command:\n${prompt}`;
 
     try {
       let rawText = '';
@@ -463,7 +463,7 @@ async function startServer() {
         const ai = new GoogleGenAI({
           apiKey,
           httpOptions: {
-            headers: { 'User-Agent': 'Devre-EDA/1.0' },
+            headers: { 'User-Agent': 'HendeseLab-EDA/1.0' },
           },
         });
         const response = await ai.models.generateContent({
@@ -623,7 +623,7 @@ async function startServer() {
   // connect. HOST=0.0.0.0 opens it to the network on purpose.
   const HOST = process.env.HOST?.trim() || '127.0.0.1';
   httpServer.listen(PORT, HOST, () => {
-    console.log(`Devre EDA server running on http://${HOST === '127.0.0.1' ? 'localhost' : HOST}:${PORT}`);
+    console.log(`HendeseLab EDA server running on http://${HOST === '127.0.0.1' ? 'localhost' : HOST}:${PORT}`);
   });
 }
 

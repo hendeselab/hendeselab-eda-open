@@ -205,8 +205,8 @@ export const SchematicDialogs: React.FC<SchematicDialogsProps> = ({
     },
     'change-symbol': { icon: <RefreshCw className="w-4 h-4 text-[#20B1C8]" />, label: L('Seçili Sembolü Değiştir', 'Change Selected Symbol') },
     hotkeys: { icon: <Keyboard className="w-4 h-4 text-[#20B1C8]" />, label: L('Klavye Kısayolları Listesi', 'Keyboard Shortcuts Reference') },
-    help: { icon: <HelpCircle className="w-4 h-4 text-[#20B1C8]" />, label: L('Devre EDA — Hızlı Başlangıç Rehberi', 'Devre EDA — Quickstart Guide') },
-    about: { icon: <Info className="w-4 h-4 text-[#E6A444]" />, label: L('Devre EDA Hakkında', 'About Devre EDA') },
+    help: { icon: <HelpCircle className="w-4 h-4 text-[#20B1C8]" />, label: L('HendeseLab EDA — Hızlı Başlangıç Rehberi', 'HendeseLab EDA — Quickstart Guide') },
+    about: { icon: <Info className="w-4 h-4 text-[#E6A444]" />, label: L('HendeseLab EDA Hakkında', 'About HendeseLab EDA') },
   };
 
   const currentMeta = titleMap[dialog];
@@ -1107,7 +1107,7 @@ export const SchematicDialogs: React.FC<SchematicDialogsProps> = ({
           {dialog === 'help' && (
             <div className="space-y-2.5 text-[var(--text-secondary)] leading-relaxed">
               <p className="text-[var(--text-primary)] font-medium">
-                Devre EDA — Tek Graf (ProjectGraph) Tabanlı Mühendislik İş Akışı:
+                HendeseLab EDA — Tek Graf (ProjectGraph) Tabanlı Mühendislik İş Akışı:
               </p>
               <ol className="list-decimal list-inside space-y-1.5">
                 <li>
@@ -1133,13 +1133,13 @@ export const SchematicDialogs: React.FC<SchematicDialogsProps> = ({
           {dialog === 'about' && (
             <div className="space-y-2 text-[var(--text-secondary)]">
               <div className="text-sm font-bold text-[var(--text-primary)]">
-                Devre EDA v1.0.0
+                HendeseLab EDA — Circuit Studio v1.0.0
               </div>
               <p>
                 Tamamen çevrimdışı çalışan, nanometre-tam sayı koordinatlı, deterministik şematik, çok katmanlı PCB, kontrollü empedans, SPICE ve RF tasarım platformu.
               </p>
               <div className="p-2.5 rounded bg-[var(--bg-shell)] border border-[var(--border-subtle)] font-mono text-[11px] space-y-1">
-                <div>Şema Biçimi: ProjectGraph v1 (.devre.json)</div>
+                <div>Şema Biçimi: ProjectGraph v1 (.hleda.json)</div>
                 <div>Çoklu Sayfa: ISO 5457 (A4 / A3 / A2 / A1)</div>
                 <div>PCB Motoru: 2 / 4 / 6 Katman · Microstrip & IPC-2141 Stripline</div>
                 <div>Masaüstü Paketleme: Electron x64 (Windows .exe / NSIS)</div>

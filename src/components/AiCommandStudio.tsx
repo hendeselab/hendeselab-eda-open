@@ -451,7 +451,7 @@ export const AiCommandStudio: React.FC<AiCommandStudioProps> = ({
           {
             id: entryId,
             timestamp,
-            sourceLabel: 'Devre EDA CLI',
+            sourceLabel: 'HendeseLab CLI',
             prompt: trimmed,
             reply: '',
             logs: [],
@@ -474,7 +474,7 @@ export const AiCommandStudio: React.FC<AiCommandStudioProps> = ({
       dispatchOrStageActions(
         entryId,
         timestamp,
-        'Devre EDA CLI',
+        'HendeseLab CLI',
         trimmed,
         pickLocale(lang, {
           tr: 'Yerel EDA CLI komutu deterministik olarak işlendi.',
@@ -495,7 +495,7 @@ export const AiCommandStudio: React.FC<AiCommandStudioProps> = ({
         {
           id: entryId,
           timestamp,
-          sourceLabel: 'Devre EDA Offline',
+          sourceLabel: 'HendeseLab Offline',
           prompt: trimmed,
           reply: '',
           logs: [],
@@ -852,7 +852,7 @@ export const AiCommandStudio: React.FC<AiCommandStudioProps> = ({
                         hour: '2-digit',
                         minute: '2-digit',
                       }),
-                      sourceLabel: 'Devre EDA Auto-Design',
+                      sourceLabel: 'HendeseLab Auto-Design',
                       prompt: '/autodesign',
                       reply: pickLocale(lang, {
                         tr: 'Otomatik PCB tasarım hattı tamamlandı.',

@@ -1,7 +1,7 @@
 {
-  "name": "devre-eda",
+  "name": "hendeselab-eda",
   "description": "Schematic, PCB, simulation and manufacturing outputs in one open-source EDA application",
-  "author": "Devre EDA contributors",
+  "author": "HendeseLab EDA contributors",
   "license": "MIT",
   "private": true,
   "version": "1.0.0",
@@ -15,7 +15,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test": "tsx --test src/core/edaEngine.test.ts",
-    "cli": "tsx cli/devre-cli.ts",
+    "cli": "tsx cli/hendeselab-cli.ts",
     "examples:route": "tsx cli/route-examples.ts",
     "dist:win": "npx --yes cross-env ELECTRON_BUILD=true vite build && npm install --no-save --no-audit --no-fund electron@33 electron-builder@25 && npx --yes cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --win --config electron-builder.yml --publish never"
   },

@@ -830,7 +830,7 @@ export function exportPcbToStl(
   const view = new DataView(buf);
   const out = new Uint8Array(buf);
 
-  const headerText = `Devre EDA 3D PCB STL | ${project.name} r${project.revision} (mm, Y-up)`;
+  const headerText = `HendeseLab EDA 3D PCB STL | ${project.name} r${project.revision} (mm, Y-up)`;
   for (let i = 0; i < Math.min(80, headerText.length); i++) {
     out[i] = headerText.charCodeAt(i) & 0x7f;
   }
@@ -887,7 +887,7 @@ export function exportPcbToObj(
 ): string {
   const buckets = buildMergedMeshBuckets(project, options);
   const lines: string[] = [
-    `# Devre EDA Wavefront 3D PCB Export`,
+    `# HendeseLab EDA Wavefront 3D PCB Export`,
     `# Project: ${project.name} | Revision: ${project.revision} | Units: millimeters`,
     ``,
   ];
@@ -927,7 +927,7 @@ export function exportPcbToWrl(
   const buckets = buildMergedMeshBuckets(project, options);
   const lines: string[] = [
     `#VRML V2.0 utf8`,
-    `# Devre EDA 3D PCB Export (KiCad / FreeCAD compatible, millimeters)`,
+    `# HendeseLab EDA 3D PCB Export (KiCad / FreeCAD compatible, millimeters)`,
     `# Project: ${spec.projectName} r${spec.revision}`,
     `Transform {`,
     `  children [`,
@@ -1120,7 +1120,7 @@ export function exportPcbToGlb(
   const gltfJson = {
     asset: {
       version: '2.0',
-      generator: 'Devre EDA 3D Exporter',
+      generator: 'HendeseLab EDA 3D Exporter',
     },
     scene: 0,
     scenes: [{ nodes: [0] }],

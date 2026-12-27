@@ -100,8 +100,8 @@ export interface SavedViewport {
   zoom: number;
 }
 
-const VIEW_KEY = 'devre_eda_pcb_view_v1';
-const VIEWPORT_KEY = 'devre_eda_pcb_viewports_v1';
+const VIEW_KEY = 'hleda_pcb_view_v1';
+const VIEWPORT_KEY = 'hleda_pcb_viewports_v1';
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -120,7 +120,7 @@ function write(key: string, value: unknown): void {
   }
 }
 
-const NET_RENAMED = 'devre-net-renamed';
+const NET_RENAMED = 'hleda-net-renamed';
 
 /** Colour and visibility of a net are remembered by its name */
 function withNetRenamed<T extends Pick<PcbView, 'netColors' | 'hiddenRatsnest'>>(v: T, from: string, to: string): T {

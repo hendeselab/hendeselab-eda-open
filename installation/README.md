@@ -1,11 +1,11 @@
-# Devre EDA — Windows Kurulum Klasörü (`installation/`)
+# HendeseLab EDA — Windows Kurulum Klasörü (`installation/`)
 
-Bu klasör, **Devre EDA** uygulamasının Windows masaüstü kurulum (`.exe`) dosyaları ve tek tıkla derleme aracı için ayrılmıştır.
+Bu klasör, **HendeseLab EDA — Circuit Studio** uygulamasının Windows masaüstü kurulum (`.exe`) dosyaları ve tek tıkla derleme aracı için ayrılmıştır.
 
 ## Çıktı Dosyaları
 
-- **`Devre-EDA-1.0.0-x64-Setup.exe`** — Standart Windows NSIS Kurulum Sihirbazı (Masaüstü ve Başlat Menüsü kısayolu oluşturur, kurulum dizini seçilebilir).
-- **`Devre-EDA-1.0.0-Portable-x64.exe`** — Kurulum gerektirmeyen taşınabilir (Portable) Windows uygulaması.
+- **`HendeseLab-EDA-1.0.0-x64-Setup.exe`** — Standart Windows NSIS Kurulum Sihirbazı (Masaüstü ve Başlat Menüsü kısayolu oluşturur, kurulum dizini seçilebilir).
+- **`HendeseLab-EDA-1.0.0-Portable-x64.exe`** — Kurulum gerektirmeyen taşınabilir (Portable) Windows uygulaması.
 
 ## Windows'ta Tek Tıkla `.exe` Oluşturma
 

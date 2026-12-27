@@ -521,8 +521,8 @@ test('Multi-sheet schematic isolates coordinates per sheet while linking global 
   const multi = {
     ...base,
     sheets: [
-      { id: 'sheet-1', name: 'Ana Devre', size: 'A4' as const, orientation: 'landscape' as const, company: 'Devre EDA', date: '2026-12-09' },
-      { id: 'sheet-2', name: 'Çıkış Yükü', size: 'A3' as const, orientation: 'landscape' as const, company: 'Devre EDA', date: '2026-12-09' },
+      { id: 'sheet-1', name: 'Ana Devre', size: 'A4' as const, orientation: 'landscape' as const, company: 'HendeseLab', date: '2026-12-09' },
+      { id: 'sheet-2', name: 'Çıkış Yükü', size: 'A3' as const, orientation: 'landscape' as const, company: 'HendeseLab', date: '2026-12-09' },
     ],
     activeSheetId: 'sheet-1',
     components: [
@@ -1506,7 +1506,7 @@ test('Comprehensive built-in schematic & PCB footprint catalog covers >=45 compo
   assert.ok(FOOTPRINT_LIBRARY.LQFP_32_7x7.pads.length === 32);
 });
 
-test('External library importers parse KiCad .kicad_mod, KiCad .kicad_sym, and .devrelib.json and sync into live lookups & ECO', () => {
+test('External library importers parse KiCad .kicad_mod, KiCad .kicad_sym, and .hldlib.json and sync into live lookups & ECO', () => {
   // 1. Parse KiCad .kicad_mod (SOT-89)
   const modRes = parseKicadModFootprint(SAMPLE_EXTERNAL_LIBRARIES.kicadModSot89.content);
   assert.equal(modRes.ok, true);
@@ -1526,7 +1526,7 @@ test('External library importers parse KiCad .kicad_mod, KiCad .kicad_sym, and .
     assert.equal(symRes.components[0].footprintId, 'SOIC_8');
   }
 
-  // 3. Parse native .devrelib.json pack, register, verify global resolution & roundtrip export, then disable & reset
+  // 3. Parse native .hldlib.json pack, register, verify global resolution & roundtrip export, then disable & reset
   const packRes = parseExternalLibraryFile(
     SAMPLE_EXTERNAL_LIBRARIES.motorPowerPack.filename,
     SAMPLE_EXTERNAL_LIBRARIES.motorPowerPack.content
@@ -1544,7 +1544,7 @@ test('External library importers parse KiCad .kicad_mod, KiCad .kicad_sym, and .
 
     // Export roundtrip check
     const exported = exportLibraryPackJson(packRes.pack);
-    const reimported = parseExternalLibraryFile('roundtrip.devrelib.json', exported);
+    const reimported = parseExternalLibraryFile('roundtrip.hldlib.json', exported);
     assert.equal(reimported.ok, true);
 
     // Disabling pack hides its parts cleanly
@@ -2152,7 +2152,7 @@ test('QA O3, O5, O7 & Low: Non-overlapping AI placement, corrupt schema rejectio
   // O5: Reject corrupt component element inside valid JSON envelope
   const brokenJson = JSON.stringify({
     schemaVersion: 1,
-    format: 'devre-v1',
+    format: 'hleda-v1',
     uuid: 'bad',
     name: 'Broken',
     components: [{ uuid: 'c1' }], // missing definitionId/x/y/value/refdes

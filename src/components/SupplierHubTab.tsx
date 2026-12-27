@@ -732,7 +732,7 @@ export const SupplierHubTab: React.FC<SupplierHubTabProps> = ({
               {L('Dosya Yükle (.lbr / .kicad_mod / .csv / .json)', 'Upload File (.lbr / .kicad_mod / .csv / .json)')}
               <input
                 type="file"
-                accept=".lbr,.xml,.kicad_mod,.kicad_sym,.csv,.tsv,.json,.devrelib"
+                accept=".lbr,.xml,.kicad_mod,.kicad_sym,.csv,.tsv,.json,.hldlib"
                 onChange={handleUniversalFileUpload}
                 className="hidden"
               />

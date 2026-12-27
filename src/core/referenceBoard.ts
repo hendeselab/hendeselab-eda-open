@@ -391,13 +391,13 @@ function assemble(spec: ReferenceBoardSpec, { components, wires, annotations }: 
 
   return {
     schemaVersion: 1,
-    format: 'devre-v1',
+    format: 'hleda-v1',
     uuid: spec.uuid,
     revision: 1,
     name: spec.name,
     description: spec.description,
     updatedAt: now,
-    sheets: [{ id: DEFAULT_SHEET_ID, name: spec.sheetName, size: spec.sheetSize, orientation: 'landscape', company: 'Devre EDA', date: spec.date }],
+    sheets: [{ id: DEFAULT_SHEET_ID, name: spec.sheetName, size: spec.sheetSize, orientation: 'landscape', company: 'HendeseLab', date: spec.date }],
     activeSheetId: DEFAULT_SHEET_ID,
     components,
     wires,

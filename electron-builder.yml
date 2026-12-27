@@ -1,6 +1,6 @@
-appId: org.devre-eda.app
-productName: Devre EDA
-copyright: Copyright © 2026 Devre EDA
+appId: com.hendeselab.eda
+productName: HendeseLab EDA
+copyright: Copyright © 2026 HendeseLab EDA
 directories:
   output: installation
 files:
@@ -21,13 +21,13 @@ win:
     - target: portable
       arch:
         - x64
-  artifactName: Devre-EDA-${version}-${arch}-Setup.${ext}
+  artifactName: HendeseLab-EDA-${version}-${arch}-Setup.${ext}
 nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: Devre EDA
+  shortcutName: HendeseLab EDA
 portable:
-  artifactName: Devre-EDA-${version}-Portable-x64.${ext}
+  artifactName: HendeseLab-EDA-${version}-Portable-x64.${ext}

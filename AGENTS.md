@@ -1,11 +1,11 @@
-# AGENTS.md — Devre EDA Engineering Contract
+# AGENTS.md — HendeseLab EDA Engineering Contract
 
-This document defines the architectural boundaries, invariants, and verification workflow for human engineers and AI coding agents contributing to **Devre EDA** (see also `ARCHITECTURE.md`).
+This document defines the architectural boundaries, invariants, and verification workflow for human engineers and AI coding agents contributing to **HendeseLab EDA** (see also `ARCHITECTURE.md`).
 
 ## 1. Repository Layer Boundaries
 
 ```
-cli/devre-cli.ts        # Headless CLI (validate, simulate, export-gerber, export-kicad)
+cli/hendeselab-cli.ts        # Headless CLI (validate, simulate, export-gerber, export-kicad)
 electron/               # Desktop shell, file access, question before quitting
 src/
 ├── core/               # Pure headless TypeScript domain layer (ZERO React/DOM imports)
@@ -32,7 +32,7 @@ src/
 │   ├── services.ts     # Scoped DRC rule resolver, waiver fingerprinting, project migration & release packaging
 │   ├── i18n.ts         # TR / EN localization tables
 │   └── edaEngine.test.ts # Deterministic node:test verification suite
-├── platform/           # Save folder (desktop, browser folder, download) and storage upgrade
+├── platform/           # Save folder (desktop, browser folder, download)
 ├── hooks/              # React state around the core, e.g. useProjectFiles.ts
 └── components/         # React + Tailwind UI views (consumes core services only)
     ├── HomeWorkspace.tsx
@@ -48,7 +48,7 @@ src/
 ```
 
 ### Non-Negotiable Invariants
-1. **Pure Core (`src/core/`)**: Never import React, `window`, `document`, or browser-only globals inside `src/core/`. Every solver, parser, rule check, and exporter must remain deterministically testable via Node.js (`node:test`) and callable from `cli/devre-cli.ts`.
+1. **Pure Core (`src/core/`)**: Never import React, `window`, `document`, or browser-only globals inside `src/core/`. Every solver, parser, rule check, and exporter must remain deterministically testable via Node.js (`node:test`) and callable from `cli/hendeselab-cli.ts`.
 2. **Single UUID ProjectGraph**: Schematic components, PCB footprints, tracks, vias, cutouts, keepout zones, and simulation models share one UUID-keyed `ProjectGraph`. Never duplicate electrical truth in UI-only state.
 3. **Deterministic Engineering vs. Advisory Tools**: ERC, DRC, MNA SPICE, impedance synthesis, and DXF geometry parsing are strictly deterministic. Any future AI assistant features must remain read-only by default and present proposed changes as reviewable diffs.
 4. **Physical & Manufacturing Fidelity**:

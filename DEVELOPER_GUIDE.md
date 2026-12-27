@@ -1,6 +1,6 @@
-# Devre EDA — Geliştirici Rehberi ve Teknik Dokümantasyon
+# HendeseLab EDA — Geliştirici Rehberi ve Teknik Dokümantasyon
 
-Bu belge, **Devre EDA** projesinin kapsamını, klasör yapısını, kullanılan teknolojileri, mimari değişmezlerini (invariants) ve geliştirme iş akışını özetler. Projeye yeni katılan bir geliştiricinin veya AI kodlama aracının kısa sürede üretime geçebilmesi için hazırlanmıştır.
+Bu belge, **HendeseLab EDA** projesinin kapsamını, klasör yapısını, kullanılan teknolojileri, mimari değişmezlerini (invariants) ve geliştirme iş akışını özetler. Projeye yeni katılan bir geliştiricinin veya AI kodlama aracının kısa sürede üretime geçebilmesi için hazırlanmıştır.
 
 > Mimari karar kayıtları (ADR) ve fizik denklemlerinin ayrıntıları için [`ARCHITECTURE.md`](./ARCHITECTURE.md), proje kuralları için [`AGENTS.md`](./AGENTS.md) dosyasına da bakabilirsiniz.
 
@@ -8,7 +8,7 @@ Bu belge, **Devre EDA** projesinin kapsamını, klasör yapısını, kullanılan
 
 ## 1. Programın İçeriği ve Yetenekleri
 
-**Devre EDA**, yerel-öncelikli (local-first) çalışan, tarayıcı ve Windows masaüstü (`.exe`) ortamlarında aynı deterministik mühendislik çekirdeğini paylaşan bütünleşik bir Elektronik Tasarım Otomasyonu (EDA) platformudur:
+**HendeseLab EDA**, yerel-öncelikli (local-first) çalışan, tarayıcı ve Windows masaüstü (`.exe`) ortamlarında aynı deterministik mühendislik çekirdeğini paylaşan bütünleşik bir Elektronik Tasarım Otomasyonu (EDA) platformudur:
 
 1. **Çoklu Sayfalı Şematik Tasarım (`SchematicStudio.tsx`)**
    - ISO 5457 çizim paftaları (`A4`, `A3`, `A2`, `A1`, dikey/yatay) ve antet bloğu (`Rev / Sayfa`).
@@ -39,7 +39,7 @@ Bu belge, **Devre EDA** projesinin kapsamını, klasör yapısını, kullanılan
 
 5. **Kütüphane, Tedarikçi Arama ve Hazır Prototipler (`LibraryProjectStudio.tsx`, `SupplierHubTab.tsx`, `PrototypeGalleryModal.tsx`)**
    - 105+ yerleşik bileşen ve 65+ IPC footprint, ayrıca 24 hazır devre.
-   - KiCad `.kicad_mod` / `.kicad_sym`, Ultra Librarian Eagle `.lbr`, EasyEDA/LCSC JSON, tedarikçi CSV (`DigiKey`, `Mouser`, `Ozdisan`, `JLCPCB`) ve yerel `.devrelib.json` kütüphane paketlerini içe/dışa aktarma.
+   - KiCad `.kicad_mod` / `.kicad_sym`, Ultra Librarian Eagle `.lbr`, EasyEDA/LCSC JSON, tedarikçi CSV (`DigiKey`, `Mouser`, `Ozdisan`, `JLCPCB`) ve yerel `.hldlib.json` kütüphane paketlerini içe/dışa aktarma.
    - Canlı JLCPCB / EasyEDA LCSC ve Mouser arama proxy rotaları.
 
 6. **Çoklu LLM AI Komut Stüdyosu (`AiCommandStudio.tsx`)**
@@ -84,7 +84,7 @@ Bu belge, **Devre EDA** projesinin kapsamını, klasör yapısını, kullanılan
 │   └── preload.cjs              # Güvenli contextBridge tanımı
 ├── electron-builder.yml         # Windows NSIS & Portable .exe çıktı kuralları
 ├── cli/
-│   └── devre-cli.ts        # Headless CLI (validate, inspect, export)
+│   └── hendeselab-cli.ts        # Headless CLI (validate, inspect, export)
 ├── .github/workflows/
 │   ├── checks.yml               # Her PR'da test, tip denetimi, derleme ve kart doğrulaması
 │   └── build-windows-exe.yml    # Windows .exe paketleri
@@ -93,14 +93,14 @@ Bu belge, **Devre EDA** projesinin kapsamını, klasör yapısını, kullanılan
     ├── main.tsx                 # React 19 giriş noktası
     ├── index.css                # Tailwind v4 ve tema CSS değişkenleri
     ├── core/                    # SAF HEADLESS ÇEKİRDEK (React/DOM/window yasağı!)
-    ├── platform/                # Kayıt klasörü (masaüstü / tarayıcı klasörü / indirme), depo yükseltme
+    ├── platform/                # Kayıt klasörü (masaüstü / tarayıcı klasörü / indirme)
     ├── hooks/                   # useProjectFiles: hangi proje nereye kaydedildi, değişti mi
     └── components/              # REACT ARAYÜZ STÜDYOLARI VE MODALLAR
 ```
 
 ### 3.1 `src/core/` — Saf Mühendislik Çekirdeği
 
-> **Kritik Kural:** `src/core/` içindeki hiçbir dosya `react`, `window`, `document`, `localStorage` veya `three` içe aktaramaz. Her şey Node.js (`npm test`) ve `cli/devre-cli.ts` tarafından doğrudan çalıştırılabilir olmalıdır.
+> **Kritik Kural:** `src/core/` içindeki hiçbir dosya `react`, `window`, `document`, `localStorage` veya `three` içe aktaramaz. Her şey Node.js (`npm test`) ve `cli/hendeselab-cli.ts` tarafından doğrudan çalıştırılabilir olmalıdır.
 
 | Dosya | Sorumluluk |
 |---|---|
@@ -108,7 +108,7 @@ Bu belge, **Devre EDA** projesinin kapsamını, klasör yapısını, kullanılan
 | `library.ts` | Temel sembol/footprint kütüphanesi, 2/4/6/8 katman stackup presetleri, `mmToNm`/`nmToMm`, referans kartlar |
 | `libraryCatalog.ts` | Genişletilmiş yerleşik sembol ve footprint kataloğu (MCU, USB-C, Buck, sensör vb.) |
 | `librarySupplierCatalog.ts` | Tedarikçi parça kodları (`LCSC`, `DigiKey`, `Mouser`, `Ozdisan`) |
-| `libraryRegistry.ts` | Çalışma zamanı kütüphane birleştirici, `.kicad_mod`, `.kicad_sym`, `.devrelib.json` ayrıştırıcılar |
+| `libraryRegistry.ts` | Çalışma zamanı kütüphane birleştirici, `.kicad_mod`, `.kicad_sym`, `.hldlib.json` ayrıştırıcılar |
 | `supplierImporter.ts` | Ultra Librarian `.lbr`, EasyEDA/LCSC JSON ve tedarikçi CSV içe aktarıcıları |
 | `math.ts` | Netlist çıkarıcı (`extractNets`), BS-1852 değer okuyucu, MNA AC/Transient SPICE, RF Smith/Touchstone, Microstrip & IPC-2141 Stripline |
 | `edaRules.ts` | ERC/DRC motoru, ECO fark/uygulama, 45°/90° routing, RS-274X Gerber, Excellon Drill, BOM/CPL, `.kicad_pcb` |
@@ -133,7 +133,7 @@ Bu belge, **Devre EDA** projesinin kapsamını, klasör yapısını, kullanılan
 
 ### 3.2 `src/components/` — Arayüz Stüdyoları
 
-- **Ana Kabuk ve Gezinme:** `HomeWorkspace.tsx`, `DesignStudioHub.tsx`, `AnalysisStudioHub.tsx`, `CommandPalette.tsx` (`Ctrl+K`), `InspectorPanel.tsx`, `BottomDock.tsx`, `ErrorBoundary.tsx`, `AppLogo.tsx`.
+- **Ana Kabuk ve Gezinme:** `HomeWorkspace.tsx`, `DesignStudioHub.tsx`, `AnalysisStudioHub.tsx`, `CommandPalette.tsx` (`Ctrl+K`), `InspectorPanel.tsx`, `BottomDock.tsx`, `ErrorBoundary.tsx`, `HendeseLogo.tsx`.
 - **Şematik CAD:** `SchematicStudio.tsx`, `SchematicMenuBar.tsx`, `SchematicDialogs.tsx`.
 - **PCB CAD & 3B:** `PcbStudio.tsx`, `PcbCadModals.tsx` (DXF, IPC-7351 sihirbaz, meander/tasarım blokları, grid), `Pcb3DViewer.tsx` (Three.js PBR WebGL).
 - **Simülasyon & RF:** `SimulationStudio.tsx`, `RfStudio.tsx`.

@@ -1,4 +1,4 @@
-# Devre EDA
+# HendeseLab EDA
 
 [English](./README.md)
 

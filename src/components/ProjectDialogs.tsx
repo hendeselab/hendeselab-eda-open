@@ -202,7 +202,7 @@ export const OpenProjectDialog: React.FC<{
       live = false;
     };
   }, [folder]);
-  const name = (f: ListedFile) => f.label.split(/[/\\]/).pop()?.replace(/\.devre\.json$/i, '') ?? f.label;
+  const name = (f: ListedFile) => f.label.split(/[/\\]/).pop()?.replace(/\.hleda\.json$/i, '') ?? f.label;
   return (
     <Shell testId="open-project-dialog" wide title={L('Proje Aç', 'Open Project')} closeLabel={L('Kapat', 'Close')} icon={<FolderOpen className="w-4 h-4 text-[var(--accent-cyan)]" />} onClose={onClose}>
       <div className="p-5 space-y-3.5 overflow-y-auto text-xs text-[var(--text-secondary)]">

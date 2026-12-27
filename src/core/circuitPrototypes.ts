@@ -46,8 +46,8 @@ export function createBuck5vConverterProject(): ProjectGraph {
   const now = '2026-12-12T10:00:00Z';
   return {
     schemaVersion: 1,
-    format: 'devre-v1',
-    uuid: 'devre-proj-buck-5v-005',
+    format: 'hleda-v1',
+    uuid: 'hleda-proj-buck-5v-005',
     revision: 1,
     name: 'Buck_5V_3A_Power_Module',
     description:
@@ -412,8 +412,8 @@ export function createOpAmpAudioFilterProject(): ProjectGraph {
   const now = '2026-12-12T10:05:00Z';
   const unrouted: ProjectGraph = {
     schemaVersion: 1,
-    format: 'devre-v1',
-    uuid: 'devre-proj-opamp-audio-006',
+    format: 'hleda-v1',
+    uuid: 'hleda-proj-opamp-audio-006',
     revision: 1,
     name: 'OpAmp_Audio_Preamp_LPF',
     description:
@@ -486,8 +486,8 @@ export function createIoTSensorNode4LProject(): ProjectGraph {
   const now = '2026-12-12T10:10:00Z';
   const base: ProjectGraph = {
     schemaVersion: 1,
-    format: 'devre-v1',
-    uuid: 'devre-proj-iot-4l-007',
+    format: 'hleda-v1',
+    uuid: 'hleda-proj-iot-4l-007',
     revision: 1,
     name: 'IoT_Sensor_Node_4L',
     description:
@@ -587,8 +587,8 @@ export function createMosfetDriverProject(): ProjectGraph {
   const now = '2026-12-12T10:15:00Z';
   return {
     schemaVersion: 1,
-    format: 'devre-v1',
-    uuid: 'devre-proj-mosfet-drv-008',
+    format: 'hleda-v1',
+    uuid: 'hleda-proj-mosfet-drv-008',
     revision: 1,
     name: 'MOSFET_Motor_Relay_Driver',
     description:
@@ -655,8 +655,8 @@ export function createLdo3v3RegulatorProject(): ProjectGraph {
   const now = '2026-12-12T10:20:00Z';
   const base: ProjectGraph = {
     schemaVersion: 1,
-    format: 'devre-v1',
-    uuid: 'devre-proj-ldo-3v3-009',
+    format: 'hleda-v1',
+    uuid: 'hleda-proj-ldo-3v3-009',
     revision: 1,
     name: 'LDO_3V3_LowNoise_PSU',
     description:
@@ -738,8 +738,8 @@ export function createAcDcRectifierFilterProject(): ProjectGraph {
   const now = '2026-12-12T10:25:00Z';
   return {
     schemaVersion: 1,
-    format: 'devre-v1',
-    uuid: 'devre-proj-acdc-rect-010',
+    format: 'hleda-v1',
+    uuid: 'hleda-proj-acdc-rect-010',
     revision: 1,
     name: 'AC_DC_Rectifier_PiFilter',
     description:

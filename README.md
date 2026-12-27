@@ -1,8 +1,8 @@
-# Devre EDA
+# HendeseLab EDA
 
 [Türkçe](./README.tr.md)
 
-An open-source application for designing electronic boards, from the schematic to the manufacturing files. It runs in the browser and as a Windows desktop app, and your projects stay on your own computer. *Devre* is Turkish for *circuit*.
+An open-source application for designing electronic boards, from the schematic to the manufacturing files. It runs in the browser and as a Windows desktop app, and your projects stay on your own computer.
 
 > **Status:** under active development. The ready-made circuits and the outputs pass the software checks, but they have not been verified on manufactured boards. Review the schematic, the footprints and the Gerber files yourself before ordering.
 

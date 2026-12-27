@@ -102,7 +102,7 @@ export const UserGuideStudio: React.FC<UserGuideStudioProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Devre_EDA_UserGuide_${lang.toUpperCase()}.md`;
+    a.download = `HendeseLab_EDA_UserGuide_${lang.toUpperCase()}.md`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

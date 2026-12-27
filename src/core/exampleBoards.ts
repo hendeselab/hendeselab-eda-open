@@ -34,7 +34,7 @@ export type ExampleId =
 export const EXAMPLE_BOARDS: Record<ExampleId, SectionBoardSpec> = {
   'usb-uart': {
     key: 'usbuart',
-    uuid: 'devre-proj-usb-uart-012',
+    uuid: 'hleda-proj-usb-uart-012',
     name: 'USB_UART_Converter',
     description: 'USB-C → 3.3 V UART dönüştürücü: CH340C, USBLC6-2 ESD koruma, AP2112K LDO, TX/RX LED.',
     sheetName: '1. USB-UART Dönüştürücü',
@@ -84,7 +84,7 @@ export const EXAMPLE_BOARDS: Record<ExampleId, SectionBoardSpec> = {
 
   'lipo-charger': {
     key: 'lipo',
-    uuid: 'devre-proj-lipo-charger-013',
+    uuid: 'hleda-proj-lipo-charger-013',
     name: 'LiPo_Charger_Power_Path',
     description: 'USB-C LiPo şarj kartı: TP4056 500 mA, P-MOSFET güç yolu, AP2112K 3.3 V çıkış.',
     sheetName: '1. LiPo Şarj & Güç Yolu',
@@ -138,7 +138,7 @@ export const EXAMPLE_BOARDS: Record<ExampleId, SectionBoardSpec> = {
 
   'buck-12v-5v': {
     key: 'buck5',
-    uuid: 'devre-proj-buck-12-5-014',
+    uuid: 'hleda-proj-buck-12-5-014',
     name: 'Buck_12V_to_5V_3A',
     description: '12 V → 5 V / 3 A senkron buck: TPS54302, ters kutup ve aşırı gerilim koruması, SRP7050 bobin.',
     sheetName: '1. 12 V → 5 V Buck Dönüştürücü',
@@ -190,7 +190,7 @@ export const EXAMPLE_BOARDS: Record<ExampleId, SectionBoardSpec> = {
 
   'power-monitor': {
     key: 'pmon',
-    uuid: 'devre-proj-power-monitor-015',
+    uuid: 'hleda-proj-power-monitor-015',
     name: 'INA226_Power_Monitor',
     description: 'I²C akım / gerilim / güç ölçer: INA226, 10 mΩ şönt, 0–36 V hat, ±8.19 A tam ölçek, Qwiic.',
     sheetName: '1. INA226 Güç Ölçer',
@@ -238,7 +238,7 @@ export const EXAMPLE_BOARDS: Record<ExampleId, SectionBoardSpec> = {
 
   'adc-4ch': {
     key: 'adc4',
-    uuid: 'devre-proj-adc-4ch-016',
+    uuid: 'hleda-proj-adc-4ch-016',
     name: 'ADC_4CH_0_10V',
     description: '4 kanal 0–10 V analog giriş kartı: ADS1115 16-bit, bölücü + RC filtre, Qwiic I²C.',
     sheetName: '1. 4 Kanal 0–10 V Analog Giriş',
@@ -289,7 +289,7 @@ export const EXAMPLE_BOARDS: Record<ExampleId, SectionBoardSpec> = {
 
   'env-sensor': {
     key: 'env',
-    uuid: 'devre-proj-env-sensor-017',
+    uuid: 'hleda-proj-env-sensor-017',
     name: 'BME688_Qwiic_Sensor',
     description: 'Sıcaklık, nem, basınç ve gaz sensörü kartı: BME688, iki Qwiic konnektör, I²C 0x76.',
     sheetName: '1. BME688 Ortam Sensörü',
@@ -322,7 +322,7 @@ export const EXAMPLE_BOARDS: Record<ExampleId, SectionBoardSpec> = {
 
   'can-node': {
     key: 'can',
-    uuid: 'devre-proj-can-node-018',
+    uuid: 'hleda-proj-can-node-018',
     name: 'CAN_Transceiver_3V3',
     description: '3.3 V CAN alıcı-verici modülü: SN65HVD230, atlamayla seçilen bölünmüş 120 Ω sonlandırma.',
     sheetName: '1. CAN Alıcı-Verici',
@@ -362,7 +362,7 @@ export const EXAMPLE_BOARDS: Record<ExampleId, SectionBoardSpec> = {
 
   'relay-2ch': {
     key: 'relay2',
-    uuid: 'devre-proj-relay-2ch-019',
+    uuid: 'hleda-proj-relay-2ch-019',
     name: 'Relay_2CH_Isolated',
     description: '2 kanal opto-izoleli röle kartı: PC817, MMBT2222A sürücü, SRD-05VDC röle. Kontaklar 30 VDC / 5 A için yönlendirildi.',
     sheetName: '1. İzoleli 2 Kanal Röle',
@@ -434,7 +434,7 @@ export const EXAMPLE_BOARDS: Record<ExampleId, SectionBoardSpec> = {
 
   'pwm-dimmer': {
     key: 'pwm',
-    uuid: 'devre-proj-pwm-dimmer-020',
+    uuid: 'hleda-proj-pwm-dimmer-020',
     name: 'NE555_PWM_LED_Dimmer',
     description: '12 V LED / fan PWM kısıcı: NE555 1.3 kHz, %9–99 doluluk, AOD4184A MOSFET, serbest geçiş diyodu.',
     sheetName: '1. NE555 PWM Kısıcı',
@@ -493,7 +493,7 @@ export const EXAMPLE_BOARDS: Record<ExampleId, SectionBoardSpec> = {
 
   'loop-4-20ma': {
     key: 'loop',
-    uuid: 'devre-proj-loop-420-021',
+    uuid: 'hleda-proj-loop-420-021',
     name: 'Current_Loop_4_20mA_RX',
     description: '2 kanal 4–20 mA alıcı: 150 Ω şönt, RC filtre, zener koruma, LM358 tampon; ADC için 0.6–3.0 V çıkış.',
     sheetName: '1. 2 Kanal 4–20 mA Alıcı',
@@ -553,7 +553,7 @@ export const EXAMPLE_BOARDS: Record<ExampleId, SectionBoardSpec> = {
 
   'dual-motor': {
     key: 'motor2',
-    uuid: 'devre-proj-dual-motor-022',
+    uuid: 'hleda-proj-dual-motor-022',
     name: 'DRV8833_Dual_Motor',
     description: 'Çift DC motor / tek step motor sürücü: DRV8833, 2.7–10.8 V, 1 A akım sınırı, hata LED’i.',
     sheetName: '1. DRV8833 Çift Motor Sürücü',
@@ -601,7 +601,7 @@ export const EXAMPLE_BOARDS: Record<ExampleId, SectionBoardSpec> = {
 
   'esp32-s3': {
     key: 'esps3',
-    uuid: 'devre-proj-esp32-s3-023',
+    uuid: 'hleda-proj-esp32-s3-023',
     name: 'ESP32_S3_USB_Dev_Board',
     description: 'ESP32-S3 Wi-Fi/BLE geliştirme kartı: yerel USB-C, ESD koruma, 600 mA LDO, RESET/BOOT, Qwiic, UART.',
     sheetName: '1. ESP32-S3 USB Geliştirme Kartı',
@@ -669,7 +669,7 @@ export const EXAMPLE_BOARDS: Record<ExampleId, SectionBoardSpec> = {
 
   'rf-pad-10db': {
     key: 'rfpad',
-    uuid: 'devre-proj-rf-pad-024',
+    uuid: 'hleda-proj-rf-pad-024',
     name: 'RF_PI_Attenuator_10dB',
     description: '50 Ω 10 dB π zayıflatıcı: SMA giriş/çıkış, E96 dirençler, topraklı eş düzlemsel hat (W = 1.4 mm, G = 0.25 mm).',
     sheetName: '1. 10 dB π Zayıflatıcı',

@@ -244,8 +244,8 @@ export const LibraryProjectStudio: React.FC<LibraryProjectStudioProps> = ({
             </div>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
               {L(
-                'IPC-7351 ayak kalıpları, IEEE şematik sembolleri, özel bileşen oluşturucu ve KiCad (.kicad_sym / .kicad_mod) / .devrelib.json içe aktarma.',
-                'IPC-7351 footprints, IEEE schematic symbols, custom part builder, and KiCad (.kicad_sym / .kicad_mod) / .devrelib.json importer.'
+                'IPC-7351 ayak kalıpları, IEEE şematik sembolleri, özel bileşen oluşturucu ve KiCad (.kicad_sym / .kicad_mod) / .hldlib.json içe aktarma.',
+                'IPC-7351 footprints, IEEE schematic symbols, custom part builder, and KiCad (.kicad_sym / .kicad_mod) / .hldlib.json importer.'
               )}
             </p>
           </div>
@@ -759,7 +759,7 @@ export const LibraryProjectStudio: React.FC<LibraryProjectStudioProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-xs text-[var(--text-primary)]">
-                    DevreEDA_Standard_EDA_Library (Yerleşik Çekirdek)
+                    HendeseLab_Standard_EDA_Library (Yerleşik Çekirdek)
                   </span>
                   <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#20B1C8]/15 text-[#20B1C8]">
                     v2.0 · Built-In
@@ -803,8 +803,8 @@ export const LibraryProjectStudio: React.FC<LibraryProjectStudioProps> = ({
                     </div>
                     <p className="text-[11px] text-[var(--text-muted)]">
                       {L(
-                        'Kendi şematik sembolünüzü, IPC PCB ayak kalıbınızı oluşturabilir veya KiCad (.kicad_sym / .kicad_mod) ve .devrelib.json paketlerini içe aktarabilirsiniz.',
-                        'Create your own schematic symbol, IPC footprint, or import KiCad (.kicad_sym / .kicad_mod) and .devrelib.json packs.'
+                        'Kendi şematik sembolünüzü, IPC PCB ayak kalıbınızı oluşturabilir veya KiCad (.kicad_sym / .kicad_mod) ve .hldlib.json paketlerini içe aktarabilirsiniz.',
+                        'Create your own schematic symbol, IPC footprint, or import KiCad (.kicad_sym / .kicad_mod) and .hldlib.json packs.'
                       )}
                     </p>
                     <div className="pt-1 flex items-center justify-center gap-2">
@@ -820,7 +820,7 @@ export const LibraryProjectStudio: React.FC<LibraryProjectStudioProps> = ({
                         onClick={() => setBuilderModalTab('import')}
                         className="px-3 py-1.5 rounded border border-[var(--border-hairline)] text-xs text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                       >
-                        {L('KiCad / .devrelib İçe Aktar', 'Import KiCad / .devrelib')}
+                        {L('KiCad / .hldlib İçe Aktar', 'Import KiCad / .hldlib')}
                       </button>
                     </div>
                   </div>
@@ -875,9 +875,9 @@ export const LibraryProjectStudio: React.FC<LibraryProjectStudioProps> = ({
                         <button
                           type="button"
                           onClick={() =>
-                            onDownloadText(`${pack.name}.devrelib.json`, exportLibraryPackJson(pack))
+                            onDownloadText(`${pack.name}.hldlib.json`, exportLibraryPackJson(pack))
                           }
-                          title={L('.devrelib.json Olarak Dışa Aktar', 'Export as .devrelib.json')}
+                          title={L('.hldlib.json Olarak Dışa Aktar', 'Export as .hldlib.json')}
                           className="p-1.5 rounded border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[#20B1C8] hover:border-[#20B1C8]"
                         >
                           <Download className="w-3.5 h-3.5" />
@@ -907,8 +907,8 @@ export const LibraryProjectStudio: React.FC<LibraryProjectStudioProps> = ({
           <div>
             <h3 className="text-xs font-semibold text-[var(--text-primary)]">
               {L(
-                'Proje Dosya Biçimi (.devre.json) ve .aitium.json Göçü (FR-01)',
-                'Project Format (.devre.json) & .aitium.json Migration (FR-01)'
+                'Proje Dosya Biçimi (.hleda.json) ve .aitium.json Göçü (FR-01)',
+                'Project Format (.hleda.json) & .aitium.json Migration (FR-01)'
               )}
             </h3>
             <p className="text-xs text-[var(--text-muted)] mt-1">
@@ -923,20 +923,20 @@ export const LibraryProjectStudio: React.FC<LibraryProjectStudioProps> = ({
             <button
               type="button"
               onClick={() =>
-                onDownloadText(`${project.name}.devre.json`, serializeProject(project))
+                onDownloadText(`${project.name}.hleda.json`, serializeProject(project))
               }
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded bg-[#20B1C8] text-[#0B121F] hover:bg-[#31c4db]"
             >
               <Download className="w-3.5 h-3.5" />
-              .devre.json {L('Dışa Aktar', 'Export')}
+              .hleda.json {L('Dışa Aktar', 'Export')}
             </button>
 
             <label className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded border border-[var(--border-hairline)] bg-[var(--bg-panel-elevated)] text-[var(--text-primary)] hover:border-[#E6A444]/60 cursor-pointer">
               <Upload className="w-3.5 h-3.5" />
-              .devre / .aitium.json {L('İçe Aktar', 'Import')}
+              .hleda / .aitium.json {L('İçe Aktar', 'Import')}
               <input
                 type="file"
-                accept=".json,.devre"
+                accept=".json,.hleda"
                 onChange={handleProjectFileImport}
                 className="hidden"
               />
@@ -974,8 +974,8 @@ export const LibraryProjectStudio: React.FC<LibraryProjectStudioProps> = ({
             <ShieldCheck className="w-4 h-4 text-[#E6A444]" />
             <h3 className="text-xs font-semibold text-[var(--text-primary)]">
               {L(
-                'Yerel Öncelikli Gizlilik & Deterministik Politika (ARCHITECTURE.md)',
-                'Local-First Privacy & Deterministic Policy (ARCHITECTURE.md)'
+                'Yerel Öncelikli Gizlilik & Deterministik Politika (HLEDA-DOC-001)',
+                'Local-First Privacy & Deterministic Policy (HLEDA-DOC-001)'
               )}
             </h3>
           </div>

@@ -1232,7 +1232,7 @@ export interface BomRow {
 }
 
 export function generateBomRows(project: ProjectGraph, variantId?: string): BomRow[] {
-  // Strictly exclude simulation-only components (Principle #2 of ARCHITECTURE.md)
+  // Strictly exclude simulation-only components (Principle #2 of HLEDA-DOC-001)
   const physical = project.components.filter((c) => c.role === 'physical');
   const grouped = new Map<string, BomRow>();
 
@@ -1412,8 +1412,8 @@ export function generateReleaseManifest(
   return JSON.stringify(
     {
       manifestVersion: '1.1',
-      schema: 'devre-release-v1',
-      platform: 'Devre EDA',
+      schema: 'hendeselab-release-v1',
+      platform: 'HendeseLab EDA',
       toolVersion: '1.0.0',
       projectUuid: project.uuid,
       projectName: project.name,
@@ -1469,14 +1469,14 @@ export function parseProjectJson(
 
   const obj = parsed as Record<string, unknown>;
 
-  // Case 1: Native Devre EDA ProjectGraph v1 (.devre.json) with element-level validation (O5)
+  // Case 1: Native HendeseLab EDA ProjectGraph v1 (.hleda.json) with element-level validation (O5)
   // Earlier versions wrote another prefix in front of "-v1"; the content is the same
   if (typeof obj.format === 'string' && /^[a-z]+-v1$/.test(obj.format) && obj.schemaVersion === 1) {
     if (!Array.isArray(obj.components) || !Array.isArray(obj.wires) || !obj.pcb || typeof obj.pcb !== 'object') {
-      throw new Error('Bozuk devre-v1 şeması: components, wires veya pcb alanı eksik.');
+      throw new Error('Bozuk hleda-v1 şeması: components, wires veya pcb alanı eksik.');
     }
     if (typeof obj.uuid !== 'string' || typeof obj.name !== 'string') {
-      throw new Error('Bozuk devre-v1 şeması: proje uuid veya name alanı geçersiz.');
+      throw new Error('Bozuk hleda-v1 şeması: proje uuid veya name alanı geçersiz.');
     }
 
     for (let i = 0; i < obj.components.length; i++) {
@@ -1550,7 +1550,7 @@ export function parseProjectJson(
     }
 
     return {
-      project: { ...(obj as unknown as ProjectGraph), format: 'devre-v1' },
+      project: { ...(obj as unknown as ProjectGraph), format: 'hleda-v1' },
       migratedFromLegacy: false,
       report: `ProjectGraph v1 kayıpsız yüklendi (${obj.components.length} bileşen, ${obj.wires.length} kablo).`,
     };
@@ -1585,7 +1585,7 @@ export function parseProjectJson(
         {
           id: `aud-mig-${Date.now()}`,
           timestamp: new Date().toISOString(),
-          action: 'Şema Göçü (.aitium.json → .devre)',
+          action: 'Şema Göçü (.aitium.json → .hleda)',
           module: 'Project',
           detail: `R=${legacy.r_ohm} Ω, C=${legacy.c_farad} F kayıpsız aktarıldı.`,
         },
@@ -1600,7 +1600,7 @@ export function parseProjectJson(
   }
 
   throw new Error(
-    'Desteklenmeyen veya bozuk proje şeması: ne devre-v1 ne de legacy aitium schema_version=1 ile eşleşiyor.'
+    'Desteklenmeyen veya bozuk proje şeması: ne hleda-v1 ne de legacy aitium schema_version=1 ile eşleşiyor.'
   );
 }
 
@@ -2066,7 +2066,7 @@ export function exportSheetCopyJson(project: ProjectGraph, sheetId: string): str
   const sheets = getProjectSheets(project);
   const sheet = sheets.find((s) => s.id === sheetId) ?? sheets[0];
   const payload = {
-    format: 'devre-sheet-v1',
+    format: 'hleda-sheet-v1',
     exportedAt: new Date().toISOString(),
     sheet,
     components: project.components.filter((c) => getItemSheetId(c, DEFAULT_SHEET_ID) === sheet.id),
@@ -2090,7 +2090,7 @@ export function importSheetIntoProject(
     annotations?: SchematicAnnotation[];
   };
   if (!/^[a-z]+-sheet-v1$/.test(parsed.format ?? '') || !parsed.sheet) {
-    throw new Error('Geçersiz şematik sayfa dosyası (.devre-sheet.json bekleniyor).');
+    throw new Error('Geçersiz şematik sayfa dosyası (.hleda-sheet.json bekleniyor).');
   }
   const sheets = getProjectSheets(project);
   const newSheetId = `sheet-imp-${Date.now()}`;
@@ -2153,7 +2153,7 @@ export function createMultiProjectWorkspace(initialProjects: ProjectGraph[]): im
   const safeList = initialProjects.length > 0 ? initialProjects : [];
   return {
     version: 1,
-    name: 'ProjectGroup_1.devrews',
+    name: 'ProjectGroup_1.hldwrk',
     activeProjectId: safeList[0]?.uuid ?? '',
     projects: safeList,
   };
@@ -2229,7 +2229,7 @@ export function createBlankMultiSheetProject(name = 'Yeni_Donanim_Projesi'): Pro
   const mcuId = 'sheet-mcu';
   return {
     schemaVersion: 1,
-    format: 'devre-v1',
+    format: 'hleda-v1',
     uuid: `proj-multi-${Date.now()}`,
     revision: 1,
     name,

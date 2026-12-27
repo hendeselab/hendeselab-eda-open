@@ -161,7 +161,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         <div className="px-3.5 py-1.5 border-t border-[var(--border-subtle)] bg-[var(--bg-shell)]/80 flex items-center justify-between text-[10.5px] font-mono text-[var(--text-muted)]">
           <span className="inline-flex items-center gap-1">
             <Command className="w-3 h-3 text-[#E6A444]" />
-            Devre EDA Command Palette
+            HendeseLab Command Palette
           </span>
           <span>
             ↑↓ {L('gezin', 'navigate')} · Enter {L('çalıştır', 'run')} · Esc

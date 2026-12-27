@@ -161,7 +161,7 @@ function createSilkscreenTexture(
     ctx.textBaseline = 'bottom';
     ctx.textAlign = 'left';
     ctx.globalAlpha = 0.78;
-    ctx.fillText(`Devre EDA · ${project.name} r${project.revision}`, 1.8 * pxPerMm, h - 1.4 * pxPerMm);
+    ctx.fillText(`HendeseLab EDA · ${project.name} r${project.revision}`, 1.8 * pxPerMm, h - 1.4 * pxPerMm);
 
     // Component RefDes & courtyard outlines on F.Cu
     ctx.textBaseline = 'middle';

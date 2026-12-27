@@ -35,7 +35,7 @@ import {
 import { resolveFootprintDef } from '../core/edaRules';
 import { getPcbAnalysis } from '../core/pcbAnalysis';
 import { localizeText, pickLocale, t, type Language } from '../core/i18n';
-import { AppLogo } from './AppLogo';
+import { HendeseLogo } from './HendeseLogo';
 import { SchPcbLayeredArtwork } from './HomeWorkspace';
 
 interface DesignStudioHubProps {
@@ -166,7 +166,7 @@ export const DesignStudioHub: React.FC<DesignStudioHubProps> = ({
 
     rows.push({
       id: `lib-${project.uuid}`,
-      name: `DevreEDA_Integrated_Parts.IntLib`,
+      name: `HendeseLab_Integrated_Parts.IntLib`,
       kind: 'lib',
       typeLabel: 'IntLib',
       projectLabel: '—',
@@ -302,7 +302,7 @@ export const DesignStudioHub: React.FC<DesignStudioHubProps> = ({
                   borderColor: 'rgba(var(--accent-primary-rgb), 0.45)',
                 }}
               >
-                <AppLogo size={36} />
+                <HendeseLogo size={36} />
               </div>
               <div>
                 <h1 className="text-2xl font-bold tracking-tight leading-tight">

@@ -27,7 +27,7 @@ function guardClose(win) {
     const shown = unsaved.slice(0, 8).map((n) => `• ${n}`).join('\n') + (unsaved.length > 8 ? '\n…' : '');
     const { response } = await dialog.showMessageBox(win, {
       type: 'question',
-      title: 'Devre EDA',
+      title: 'HendeseLab EDA',
       message: 'Kaydedilmemiş değişiklikler var. Çıkmadan önce kaydedilsin mi?\nSave your changes before closing?',
       detail: shown,
       buttons: ['Kaydet / Save', 'Kaydetme / Don’t save', 'Vazgeç / Cancel'],
@@ -41,7 +41,7 @@ function guardClose(win) {
         win.webContents.send('app:save-all');
       });
       sure = saved;
-      if (!saved) dialog.showErrorBox('Devre EDA', 'Bazı projeler kaydedilemedi, pencere açık kalıyor.\nSome projects could not be saved.');
+      if (!saved) dialog.showErrorBox('HendeseLab EDA', 'Bazı projeler kaydedilemedi, pencere açık kalıyor.\nSome projects could not be saved.');
     } else if (response === 1) sure = true;
     asking = false;
     if (sure) win.close();
@@ -54,7 +54,7 @@ function createMainWindow() {
     height: 900,
     minWidth: 1120,
     minHeight: 720,
-    title: 'Devre EDA',
+    title: 'HendeseLab EDA — Circuit Studio',
     backgroundColor: '#0B121F',
     autoHideMenuBar: true,
     webPreferences: {

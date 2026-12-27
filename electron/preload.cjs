@@ -4,7 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const call = (name) => (arg) => ipcRenderer.invoke(`projects:${name}`, arg);
 
-contextBridge.exposeInMainWorld('desktopApp', {
+contextBridge.exposeInMainWorld('hendeseDesktop', {
   isElectron: true,
   platform: process.platform,
   versions: {

@@ -4,7 +4,7 @@ import { type SaveRecord, type SaveState, projectFingerprint, saveState } from '
 import type { ProjectGraph } from '../core/types';
 import { type FolderInfo, type StoredFile, desktopApi, projectStore } from '../platform/projectStore';
 
-const RECORDS_KEY = 'devre_eda_saved_files_v1';
+const RECORDS_KEY = 'hendeselab_saved_files_v1';
 
 interface Stored {
   records: Record<string, SaveRecord>;

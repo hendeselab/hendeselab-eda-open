@@ -1,4 +1,4 @@
-# Devre EDA — Kurulum
+# HendeseLab EDA — Kurulum
 
 Üç yol var. Yalnızca kullanmak istiyorsanız **1. yolu** seçin.
 
@@ -14,10 +14,10 @@
 
 1. GitHub'da oturum açın ve [Build Windows Desktop Installer](../../actions/workflows/build-windows-exe.yml) sayfasına gidin.
 2. En üstteki yeşil onay işaretli çalışmayı açın.
-3. Sayfanın altındaki **Artifacts** bölümünden `Devre-EDA-Windows-x64-Installers` paketini indirin (yaklaşık 160 MB).
+3. Sayfanın altındaki **Artifacts** bölümünden `HendeseLab-EDA-Windows-x64-Installers` paketini indirin (yaklaşık 160 MB).
 4. Zip dosyasını bir klasöre çıkarın ve birini çalıştırın:
-   - `Devre-EDA-1.0.0-x64-Setup.exe`: kurulum sihirbazı. Klasörü seçebilirsiniz; masaüstü ve Başlat menüsü kısayolu oluşturur.
-   - `Devre-EDA-1.0.0-Portable-x64.exe`: kurulum gerektirmez, doğrudan açılır.
+   - `HendeseLab-EDA-1.0.0-x64-Setup.exe`: kurulum sihirbazı. Klasörü seçebilirsiniz; masaüstü ve Başlat menüsü kısayolu oluşturur.
+   - `HendeseLab-EDA-1.0.0-Portable-x64.exe`: kurulum gerektirmez, doğrudan açılır.
 
 Bilmeniz gerekenler:
 
@@ -29,13 +29,13 @@ Bilmeniz gerekenler:
 [Git](https://git-scm.com/downloads) ve [Node.js](https://nodejs.org) (22.12 veya üstü) kurulu olmalıdır. Sürümü `node -v` ile görebilirsiniz.
 
 ```bash
-git clone <depo-adresi> devre-eda
-cd devre-eda
+git clone <depo-adresi> hendeselab-eda
+cd hendeselab-eda
 npm install
 npm run dev
 ```
 
-Terminalde `Devre EDA server running` yazınca tarayıcıda <http://localhost:3000> adresini açın. Durdurmak için terminalde `Ctrl+C` tuşlarına basın.
+Terminalde `HendeseLab EDA server running` yazınca tarayıcıda <http://localhost:3000> adresini açın. Durdurmak için terminalde `Ctrl+C` tuşlarına basın.
 
 Sunucuya yalnızca kendi bilgisayarınızdan erişilir. Ağdaki başka cihazlardan da açmak isterseniz `.env` dosyasına `HOST=0.0.0.0` yazın; bu durumda aynı ağdaki herkes, tanımladığınız AI anahtarlarını kullanabilir.
 
@@ -78,7 +78,7 @@ npm run cli -- validate preset:usb485
 
 ## Güncelleme
 
-**Önce projelerinizi yedekleyin.** Projeleriniz kayıt klasöründeki `.devre.json` dosyalarıdır (Windows uygulamasında `Belgeler/Devre EDA`). Güncellemeden önce açık projeleri `Ctrl+S` ile kaydedin ve bu klasörü kopyalayın. Kaydedilmemiş projeler yalnızca tarayıcının veya uygulamanın yerel deposunda durur; tarayıcı verileri silinirse kaybolur.
+**Önce projelerinizi yedekleyin.** Projeleriniz kayıt klasöründeki `.hleda.json` dosyalarıdır (Windows uygulamasında `Belgeler/HendeseLab EDA`). Güncellemeden önce açık projeleri `Ctrl+S` ile kaydedin ve bu klasörü kopyalayın. Kaydedilmemiş projeler yalnızca tarayıcının veya uygulamanın yerel deposunda durur; tarayıcı verileri silinirse kaybolur.
 
 - Windows kurulumu: 1. yoldaki yeni `Setup.exe` dosyasını çalıştırın.
 - Kaynak kod:
@@ -89,7 +89,7 @@ npm run cli -- validate preset:usb485
   npm run dev
   ```
 
-Başka bir uygulama adı veya sürümüyle kaydedilmiş eski proje dosyaları da **Dosya → Proje Aç** ile açılır. Eski masaüstü uygulamasında açık duran projeleri yeni uygulama göremez; önce eskisinde `Ctrl+S` ile dosyaya kaydedin.
+Eski sürümlerle kaydedilmiş proje dosyaları da **Dosya → Proje Aç** ile açılır.
 
 Bu sürümde bazı parçaların pin ve pad bilgileri düzeltildi. Eski projelerinizde yeni ERC/DRC bulguları çıkabilir; üretimden önce inceleyin.
 

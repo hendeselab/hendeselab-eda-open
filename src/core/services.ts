@@ -21,7 +21,7 @@ export const MAX_IMPORT_BYTES = 64 * 1024 * 1024; // a saved project must always
 export const MAX_JSON_DEPTH = 32;
 export const MAX_ENTITIES_PER_PROJECT = 200_000;
 
-export function sanitizeArtifactFilename(rawName: string, fallback = 'devre_eda_output'): string {
+export function sanitizeArtifactFilename(rawName: string, fallback = 'hendeselab_output'): string {
   const cleaned = rawName
     .replace(/[/\\]/g, '_')
     .replace(/\.\.+/g, '_')

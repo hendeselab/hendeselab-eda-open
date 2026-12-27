@@ -8,7 +8,7 @@ import type {
   SymbolType,
 } from './types';
 
-export const CUSTOM_LIBRARIES_STORAGE_KEY = 'devre_eda_custom_libraries_v1';
+export const CUSTOM_LIBRARIES_STORAGE_KEY = 'hendeselab_custom_libraries_v1';
 
 // Runtime in-memory lookup registries synced by App/tests when custom library packs change.
 let runtimePacks: CustomLibraryPack[] = [];
@@ -100,7 +100,7 @@ export function exportLibraryPackJson(pack: CustomLibraryPack): string {
   return JSON.stringify(
     {
       schemaVersion: 1,
-      format: 'devrelib-v1',
+      format: 'hldlib-v1',
       pack,
     },
     null,
@@ -347,7 +347,7 @@ export function parseKicadSymLibrary(
 
         const kx = atNode ? Number(atNode[1]) || 0 : 0;
         const ky = atNode ? Number(atNode[2]) || 0 : 0;
-        // KiCad uses 2.54 mm schematic grid with Y pointing UP; Devre EDA grid has Y pointing DOWN
+        // KiCad uses 2.54 mm schematic grid with Y pointing UP; HendeseLab grid has Y pointing DOWN
         const dx = Math.max(-6, Math.min(6, Math.round(kx / 2.54)));
         const dy = Math.max(-8, Math.min(8, Math.round(-ky / 2.54)));
 
@@ -415,7 +415,7 @@ export function parseKicadSymLibrary(
   return { ok: true, components };
 }
 
-// ── Universal External Library File Importer (.devrelib.json / .kicad_mod / .kicad_sym) ─
+// ── Universal External Library File Importer (.hldlib.json / .kicad_mod / .kicad_sym) ─
 
 export function parseExternalLibraryFile(
   filename: string,
@@ -430,11 +430,11 @@ export function parseExternalLibraryFile(
   }
 
   const lower = filename.toLowerCase();
-  const baseName = filename.replace(/\.[^.]+$/, '').replace(/\.devrelib$/i, '') || 'Custom_Library';
+  const baseName = filename.replace(/\.[^.]+$/, '').replace(/\.hldlib$/i, '') || 'Custom_Library';
   const now = new Date().toISOString();
 
-  // 1. Native Devre EDA Library Pack (.devrelib.json / .json)
-  if (lower.endsWith('.json') || lower.endsWith('.devrelib') || trimmed.startsWith('{')) {
+  // 1. Native HendeseLab Library Pack (.hldlib.json / .json)
+  if (lower.endsWith('.json') || lower.endsWith('.hldlib') || trimmed.startsWith('{')) {
     try {
       const parsed = JSON.parse(trimmed);
       const packObj = parsed.pack ?? parsed;
@@ -454,10 +454,10 @@ export function parseExternalLibraryFile(
       const pack: CustomLibraryPack = {
         id: packId,
         name: String(packObj.name || baseName),
-        description: String(packObj.description || 'İçe aktarılan Devre EDA kütüphane paketi.'),
+        description: String(packObj.description || 'İçe aktarılan HendeseLab kütüphane paketi.'),
         author: String(packObj.author || 'User Import'),
         version: String(packObj.version || '1.0.0'),
-        sourceFormat: 'devrelib',
+        sourceFormat: 'hldlib',
         createdAt: packObj.createdAt || now,
         enabled: true,
         components: components.map((c) => ({ ...c, libraryId: packId })),
@@ -523,7 +523,7 @@ export function parseExternalLibraryFile(
 
   return {
     ok: false,
-    error: 'Desteklenmeyen kütüphane biçimi. Lütfen .devrelib.json, .kicad_sym veya .kicad_mod seçin.',
+    error: 'Desteklenmeyen kütüphane biçimi. Lütfen .hldlib.json, .kicad_sym veya .kicad_mod seçin.',
   };
 }
 
@@ -614,20 +614,20 @@ export function buildCustomComponentDefinition(input: CustomComponentInput): Com
 
 export const SAMPLE_EXTERNAL_LIBRARIES = {
   motorPowerPack: {
-    filename: 'DevreEDA_Motor_Power_Pack.devrelib.json',
-    labelTr: 'Örnek Paket: Motor Sürücü & Akım Sensörü (.devrelib.json)',
-    labelEn: 'Sample Pack: Motor Driver & Current Sensor (.devrelib.json)',
+    filename: 'HendeseLab_Motor_Power_Pack.hldlib.json',
+    labelTr: 'Örnek Paket: Motor Sürücü & Akım Sensörü (.hldlib.json)',
+    labelEn: 'Sample Pack: Motor Driver & Current Sensor (.hldlib.json)',
     content: JSON.stringify(
       {
         schemaVersion: 1,
-        format: 'devrelib-v1',
+        format: 'hldlib-v1',
         pack: {
           id: 'pack_motor_power_demo',
           name: 'Motor_Ve_Guc_Kutuphanesi',
           description: 'DRV8833 Çift H-Köprü Motor Sürücü, INA219 I2C Akım Sensörü ve XT30 Güç Konnektörü.',
-          author: 'Devre EDA Community',
+          author: 'HendeseLab Community',
           version: '1.2.0',
-          sourceFormat: 'devrelib',
+          sourceFormat: 'hldlib',
           enabled: true,
           footprints: [
             {

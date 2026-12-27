@@ -596,7 +596,7 @@ export function generateSpiceNetlist(project: ProjectGraph): string {
   }
 
   const lines: string[] = [
-    `* Devre EDA SPICE Netlist (ngspice uyumlu)`,
+    `* HendeseLab EDA SPICE Netlist (ngspice uyumlu)`,
     `* Proje: ${project.name} | Revizyon: ${project.revision} | UUID: ${project.uuid}`,
     `* Fiziksel ve simülasyon elemanları tek ProjectGraph kaynağından üretildi`,
     ``,
@@ -745,7 +745,7 @@ export function runAcSimulation(
 
   if (sources.length === 0) {
     return {
-      engine: 'Devre EDA MNA-AC v1.0 (Deterministic)',
+      engine: 'HendeseLab MNA-AC v1.0 (Deterministic)',
       points: [],
       fcHz: null,
       analyticalFcHz: null,
@@ -768,7 +768,7 @@ export function runAcSimulation(
   const probeIdx = nodeIndex.get(probeNet);
   if (probeIdx === undefined) {
     return {
-      engine: 'Devre EDA MNA-AC v1.0 (Deterministic)',
+      engine: 'HendeseLab MNA-AC v1.0 (Deterministic)',
       points: [],
       fcHz: null,
       analyticalFcHz: null,
@@ -876,7 +876,7 @@ export function runAcSimulation(
     const sol = solveComplexLinearSystem(A, b);
     if (!sol) {
       return {
-        engine: 'Devre EDA MNA-AC v1.0 (Deterministic)',
+        engine: 'HendeseLab MNA-AC v1.0 (Deterministic)',
         points: [],
         fcHz: null,
         analyticalFcHz,
@@ -927,7 +927,7 @@ export function runAcSimulation(
   const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
   return {
-    engine: 'Devre EDA MNA-AC v1.0 (Deterministic)',
+    engine: 'HendeseLab MNA-AC v1.0 (Deterministic)',
     points,
     fcHz,
     analyticalFcHz,
@@ -998,7 +998,7 @@ export function runTransientSimulation(
 
   if (sources.length === 0 || probeIdx === undefined) {
     return {
-      engine: 'Devre EDA MNA-Transient (Backward Euler)',
+      engine: 'HendeseLab MNA-Transient (Backward Euler)',
       points: [],
       tauS: null,
       riseTime1090S: null,
@@ -1129,7 +1129,7 @@ export function runTransientSimulation(
 
   const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   return {
-    engine: 'Devre EDA MNA-Transient (Backward Euler)',
+    engine: 'HendeseLab MNA-Transient (Backward Euler)',
     points,
     tauS: simpleRc ? tauS : null,
     riseTime1090S: t10 !== null && t90 !== null ? t90 - t10 : null,
@@ -1139,7 +1139,7 @@ export function runTransientSimulation(
   };
 }
 
-// ── RF Calculations (ARCHITECTURE.md Section 08) ──────────────────────────────
+// ── RF Calculations (HLEDA-DOC-001 Section 08) ──────────────────────────────
 
 export function calculateRfLoadMetrics(
   rlOhm: number,
@@ -1161,7 +1161,7 @@ export function calculateRfLoadMetrics(
 
   const clampedMag = Math.max(gammaMag, 1e-12);
   const s11Db = 20 * Math.log10(clampedMag);
-  const returnLossDb = -s11Db; // Explicit sign distinction per ARCHITECTURE.md Section 08
+  const returnLossDb = -s11Db; // Explicit sign distinction per HLEDA-DOC-001 Section 08
 
   return {
     z0: safeZ0,

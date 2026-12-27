@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Devre EDA — Headless CLI (PRD Section 17 & AI-02 / P1)
+ * HendeseLab EDA — Headless CLI (PRD Section 17 & AI-02 / P1)
  *
  * Reuses pure domain & engine modules directly from `src/core/*` with zero React/DOM dependencies.
  *
  * Usage:
- *   npm run cli -- validate <project.devre.json | preset:rc | preset:rf | preset:mcu | preset:usb485>
- *   npm run cli -- inspect  <project.devre.json | preset:rc | preset:rf | preset:mcu | preset:usb485>
- *   npm run cli -- export   <project.devre.json | preset:rc | preset:rf | preset:mcu | preset:usb485> --out <dir> [--variant <id>]
+ *   npm run cli -- validate <project.hleda.json | preset:rc | preset:rf | preset:mcu | preset:usb485>
+ *   npm run cli -- inspect  <project.hleda.json | preset:rc | preset:rf | preset:mcu | preset:usb485>
+ *   npm run cli -- export   <project.hleda.json | preset:rc | preset:rf | preset:mcu | preset:usb485> --out <dir> [--variant <id>]
  */
 
 import fs from 'node:fs';
@@ -73,12 +73,12 @@ function parseFlag(args: string[], flag: string): string | undefined {
 
 function printUsage(): void {
   const usage = [
-    'Devre EDA Headless CLI v1.0',
+    'HendeseLab EDA Headless CLI v1.0',
     '',
     'Commands:',
-    '  validate <file.devre.json | preset:rc | preset:rlc | preset:rf | preset:mcu | preset:usb485>',
-    '  inspect  <file.devre.json | preset:rc | preset:rlc | preset:rf | preset:mcu | preset:usb485>',
-    '  export   <file.devre.json | preset:rc | preset:rlc | preset:rf | preset:mcu | preset:usb485> --out <dir> [--variant <id>]',
+    '  validate <file.hleda.json | preset:rc | preset:rlc | preset:rf | preset:mcu | preset:usb485>',
+    '  inspect  <file.hleda.json | preset:rc | preset:rlc | preset:rf | preset:mcu | preset:usb485>',
+    '  export   <file.hleda.json | preset:rc | preset:rlc | preset:rf | preset:mcu | preset:usb485> --out <dir> [--variant <id>]',
     '',
     `Ready circuits (preset:<id>): ${CIRCUIT_PROTOTYPES.map((p) => p.id).join(', ')}`,
   ].join('\n');
@@ -168,7 +168,7 @@ function main(): void {
     }
 
     if (command === 'export') {
-      const outDirRaw = parseFlag(args, '--out') || './devre-release';
+      const outDirRaw = parseFlag(args, '--out') || './hendeselab-release';
       const variantId = parseFlag(args, '--variant') || project.activeVariantId;
       const outDir = path.resolve(process.cwd(), outDirRaw);
       const fabDir = path.join(outDir, 'fabrication');
@@ -179,7 +179,7 @@ function main(): void {
       fs.mkdirSync(asmDir, { recursive: true });
       fs.mkdirSync(verDir, { recursive: true });
 
-      const safeProject = sanitizeArtifactFilename(project.name, 'devre_eda_board');
+      const safeProject = sanitizeArtifactFilename(project.name, 'hendeselab_board');
       const writtenFiles: string[] = [];
 
       const writeArtifact = (dir: string, filename: string, content: string) => {

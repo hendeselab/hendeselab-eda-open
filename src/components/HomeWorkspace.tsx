@@ -27,7 +27,7 @@ import type { ProjectGraph, RuleIssue, WorkspaceTab } from '../core/types';
 import type { PrototypeId } from '../core/circuitPrototypes';
 import { getProjectSheets } from '../core/library';
 import { localizeText, pickLocale, t, type Language } from '../core/i18n';
-import { AppLogo } from './AppLogo';
+import { HendeseLogo } from './HendeseLogo';
 
 interface HomeWorkspaceProps {
   lang: Language;
@@ -44,7 +44,7 @@ interface HomeWorkspaceProps {
   onOpenPrototypeGallery?: () => void;
 }
 
-const PINNED_STORAGE_KEY = 'devre_eda_pinned_projects_v1';
+const PINNED_STORAGE_KEY = 'hendeselab_pinned_projects_v1';
 
 function loadPinnedIds(): string[] {
   try {
@@ -287,11 +287,11 @@ export const HomeWorkspace: React.FC<HomeWorkspaceProps> = ({
                     boxShadow: '0 0 24px -8px rgba(var(--accent-primary-rgb), 0.45)',
                   }}
                 >
-                  <AppLogo size={40} />
+                  <HendeseLogo size={40} />
                 </div>
                 <div>
                   <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] leading-tight whitespace-nowrap">
-                    Devre{' '}
+                    HendeseLab{' '}
                     <span style={{ color: 'var(--accent-gold)' }}>EDA</span>
                   </h1>
                   <p className="text-xs text-[var(--text-secondary)] mt-0.5 max-w-[260px]">

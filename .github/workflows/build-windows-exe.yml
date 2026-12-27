@@ -47,7 +47,7 @@ jobs:
       - name: Upload Windows .exe installers as workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Devre-EDA-Windows-x64-Installers
+          name: HendeseLab-EDA-Windows-x64-Installers
           path: |
             installation/*.exe
             installation/*.blockmap

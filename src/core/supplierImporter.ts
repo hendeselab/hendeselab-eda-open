@@ -720,7 +720,7 @@ RC0603FR-072K2L,YAGEO,Resistor 2.2k Ohm 1% 1/10W Thick Film,0603,2.2k,C4190,311-
  * - Ultra Librarian / Autodesk Eagle XML (.lbr)
  * - EasyEDA / LCSC JSON footprint payloads (.json)
  * - DigiKey / Mouser / Özdisan / JLCPCB CSV/TSV component lists (.csv / .tsv)
- * - KiCad (.kicad_mod / .kicad_sym) & Devre EDA (.devrelib.json)
+ * - KiCad (.kicad_mod / .kicad_sym) & HendeseLab (.hldlib.json)
  */
 export function parseAnyLibraryFile(
   filename: string,
@@ -772,7 +772,7 @@ export function parseAnyLibraryFile(
     };
   }
 
-  // 3. EasyEDA / LCSC JSON footprint check before falling back to .devrelib.json
+  // 3. EasyEDA / LCSC JSON footprint check before falling back to .hldlib.json
   if ((lower.endsWith('.json') || trimmed.startsWith('{')) && trimmed.includes('"PAD~')) {
     const res = parseEasyEdaFootprintJson(trimmed, baseName);
     if (res.ok) {
@@ -797,7 +797,7 @@ export function parseAnyLibraryFile(
     }
   }
 
-  // 4. Fallback to KiCad (.kicad_mod / .kicad_sym) & Native .devrelib.json
+  // 4. Fallback to KiCad (.kicad_mod / .kicad_sym) & Native .hldlib.json
   return parseExternalLibraryFile(filename, raw);
 }
 

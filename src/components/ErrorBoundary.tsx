@@ -39,7 +39,7 @@ export class ErrorBoundary extends React.Component<
               </div>
               <div className="min-w-0">
                 <h1 className="text-base font-bold text-[#F4F7FA]">
-                  Devre EDA — Kurtarma Modu / Recovery Mode
+                  HendeseLab EDA — Kurtarma Modu / Recovery Mode
                 </h1>
                 <p className="text-xs text-slate-300 mt-1">
                   Beklenmeyen bir arayüz hatası yakalandı. Verileriniz korunmuştur; görünümü sıfırlayıp devam edebilirsiniz.

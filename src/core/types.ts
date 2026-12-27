@@ -110,7 +110,7 @@ export interface FootprintDefinition {
   edgeOverhang?: boolean;
   libraryId?: string;
   description?: string;
-  sourceVendor?: 'Devre EDA' | 'UltraLibrarian' | 'EasyEDA/LCSC' | 'KiCad' | 'Custom';
+  sourceVendor?: 'HendeseLab' | 'UltraLibrarian' | 'EasyEDA/LCSC' | 'KiCad' | 'Custom';
 }
 
 export interface ComponentDefinition {
@@ -146,7 +146,7 @@ export interface CustomLibraryPack {
   author: string;
   version: string;
   sourceFormat:
-    | 'devrelib'
+    | 'hldlib'
     | 'kicad_sym'
     | 'kicad_mod'
     | 'ultralibrarian'
@@ -231,7 +231,7 @@ export interface PcbFootprintInstance {
   refdes: string;
   value: string;
   footprintId: string;
-  /** Position stored in nanometers (integer) as per ARCHITECTURE.md Section 05 */
+  /** Position stored in nanometers (integer) as per HLEDA-DOC-001 Section 05 */
   xNm: number;
   yNm: number;
   rotation: 0 | 90 | 180 | 270;
@@ -638,7 +638,7 @@ export interface DesignVariant {
 
 export interface ProjectGraph {
   schemaVersion: 1;
-  format: 'devre-v1';
+  format: 'hleda-v1';
   uuid: string;
   revision: number;
   name: string;

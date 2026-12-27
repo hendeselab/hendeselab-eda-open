@@ -27,7 +27,7 @@ export function isSupportedLanguage(val: unknown): val is Language {
 
 const TR_DICT = {
   // App Shell & Activity Rail
-  'nav.home': 'Devre EDA Ana Giriş',
+  'nav.home': 'HendeseLab EDA Ana Giriş',
   'nav.homeShort': 'Ana Giriş',
   'nav.homeSub': 'Çalışma Alanı ve Modüller',
   'nav.group.design': 'Tasarım',
@@ -77,7 +77,7 @@ const TR_DICT = {
 
   // Project Group Tree
   'tree.workspaceTitle': 'Çalışma Grubu',
-  'tree.projectGroup': 'ProjectGroup.devrews',
+  'tree.projectGroup': 'ProjectGroup.hldwrk',
   'tree.addProject': '+ Proje',
   'tree.sourceDocs': 'Kaynak Dokümanlar',
   'tree.schematicSheets': 'Şematik Sayfaları',
@@ -229,7 +229,7 @@ export type I18nKey = keyof typeof TR_DICT;
 type TranslationMap = Record<I18nKey, string>;
 
 const EN_DICT: TranslationMap = {
-  'nav.home': 'Devre EDA Home',
+  'nav.home': 'HendeseLab EDA Home',
   'nav.homeShort': 'Home',
   'nav.homeSub': 'Workspace & Modules',
   'nav.group.design': 'Design',
@@ -277,7 +277,7 @@ const EN_DICT: TranslationMap = {
   'menu.help': 'Help',
 
   'tree.workspaceTitle': 'Workspace Group',
-  'tree.projectGroup': 'ProjectGroup.devrews',
+  'tree.projectGroup': 'ProjectGroup.hldwrk',
   'tree.addProject': '+ Project',
   'tree.sourceDocs': 'Source Documents',
   'tree.schematicSheets': 'Schematic Sheets',
@@ -421,7 +421,7 @@ const EN_DICT: TranslationMap = {
 };
 
 const DE_OVERRIDES: Partial<TranslationMap> = {
-  'nav.home': 'Devre EDA Startseite',
+  'nav.home': 'HendeseLab EDA Startseite',
   'nav.homeShort': 'Startseite',
   'nav.homeSub': 'Arbeitsbereich & Module',
   'nav.group.design': 'Entwurf',
@@ -537,7 +537,7 @@ const DE_OVERRIDES: Partial<TranslationMap> = {
 };
 
 const FR_OVERRIDES: Partial<TranslationMap> = {
-  'nav.home': 'Devre EDA Accueil',
+  'nav.home': 'HendeseLab EDA Accueil',
   'nav.homeShort': 'Accueil',
   'nav.homeSub': 'Espace & Modules',
   'nav.group.design': 'Conception',
@@ -653,7 +653,7 @@ const FR_OVERRIDES: Partial<TranslationMap> = {
 };
 
 const ES_OVERRIDES: Partial<TranslationMap> = {
-  'nav.home': 'Devre EDA Inicio',
+  'nav.home': 'HendeseLab EDA Inicio',
   'nav.homeShort': 'Inicio',
   'nav.homeSub': 'Espacio y Módulos',
   'nav.group.design': 'Diseño',
@@ -769,7 +769,7 @@ const ES_OVERRIDES: Partial<TranslationMap> = {
 };
 
 const IT_OVERRIDES: Partial<TranslationMap> = {
-  'nav.home': 'Devre EDA Home',
+  'nav.home': 'HendeseLab EDA Home',
   'nav.homeShort': 'Home',
   'nav.homeSub': 'Area di Lavoro e Moduli',
   'nav.group.design': 'Progettazione',
@@ -908,11 +908,11 @@ type EuLang = 'de' | 'fr' | 'es' | 'it';
 
 const EU_PHRASE_DICT: Record<string, Record<EuLang, string>> = {
   // File menu
-  'Save Project (.devre.json)': {
-    de: 'Projekt speichern (.devre.json)',
-    fr: 'Enregistrer le projet (.devre.json)',
-    es: 'Guardar proyecto (.devre.json)',
-    it: 'Salva progetto (.devre.json)',
+  'Save Project (.hleda.json)': {
+    de: 'Projekt speichern (.hleda.json)',
+    fr: 'Enregistrer le projet (.hleda.json)',
+    es: 'Guardar proyecto (.hleda.json)',
+    it: 'Salva progetto (.hleda.json)',
   },
   'Save Current Sheet Copy As...': {
     de: 'Aktuelle Blattkopie speichern unter...',
@@ -928,17 +928,17 @@ const EU_PHRASE_DICT: Record<string, Record<EuLang, string>> = {
   },
   Import: { de: 'Importieren', fr: 'Importer', es: 'Importar', it: 'Importa' },
   Export: { de: 'Exportieren', fr: 'Exporter', es: 'Exportar', it: 'Esporta' },
-  'Open Project (.devre / .aitium.json)...': {
-    de: 'Projekt öffnen (.devre / .aitium.json)...',
-    fr: 'Ouvrir un projet (.devre / .aitium.json)...',
-    es: 'Abrir proyecto (.devre / .aitium.json)...',
-    it: 'Apri progetto (.devre / .aitium.json)...',
+  'Open Project (.hleda / .aitium.json)...': {
+    de: 'Projekt öffnen (.hleda / .aitium.json)...',
+    fr: 'Ouvrir un projet (.hleda / .aitium.json)...',
+    es: 'Abrir proyecto (.hleda / .aitium.json)...',
+    it: 'Apri progetto (.hleda / .aitium.json)...',
   },
-  'Import Schematic Sheet (.devre-sheet.json)...': {
-    de: 'Schaltplanblatt importieren (.devre-sheet.json)...',
-    fr: 'Importer une feuille (.devre-sheet.json)...',
-    es: 'Importar hoja esquemática (.devre-sheet.json)...',
-    it: 'Importa foglio schematico (.devre-sheet.json)...',
+  'Import Schematic Sheet (.hleda-sheet.json)...': {
+    de: 'Schaltplanblatt importieren (.hleda-sheet.json)...',
+    fr: 'Importer une feuille (.hleda-sheet.json)...',
+    es: 'Importar hoja esquemática (.hleda-sheet.json)...',
+    it: 'Importa foglio schematico (.hleda-sheet.json)...',
   },
   'Template: RC Low-Pass Filter': {
     de: 'Vorlage: RC-Tiefpassfilter',
@@ -1267,11 +1267,11 @@ const EU_PHRASE_DICT: Record<string, Record<EuLang, string>> = {
     it: 'Filtro passa-basso RF 50 MHz 50Ω',
   },
   'Preferences...': { de: 'Einstellungen...', fr: 'Préférences...', es: 'Preferencias...', it: 'Preferenze...' },
-  'Devre EDA Quickstart Guide': {
-    de: 'Devre EDA Schnellstartanleitung',
+  'HendeseLab EDA Quickstart Guide': {
+    de: 'HendeseLab EDA Schnellstartanleitung',
     fr: 'Guide de démarrage rapide',
     es: 'Guía de inicio rápido',
-    it: 'Guida rapida Devre EDA',
+    it: 'Guida rapida HendeseLab EDA',
   },
   'Open Full User Guide (6 Languages)': {
     de: 'Vollständiges Handbuch öffnen (6 Sprachen)',
@@ -1286,11 +1286,11 @@ const EU_PHRASE_DICT: Record<string, Record<EuLang, string>> = {
     es: 'Arquitectura del sistema (ARCHITECTURE.md)',
     it: 'Architettura di sistema (ARCHITECTURE.md)',
   },
-  'About Devre EDA': {
-    de: 'Über Devre EDA',
-    fr: 'À propos de Devre EDA',
-    es: 'Acerca de Devre EDA',
-    it: 'Informazioni su Devre EDA',
+  'About HendeseLab EDA': {
+    de: 'Über HendeseLab EDA',
+    fr: 'À propos de HendeseLab EDA',
+    es: 'Acerca de HendeseLab EDA',
+    it: 'Informazioni su HendeseLab EDA',
   },
   'Application Menu Bar': {
     de: 'Anwendungsmenüleiste',

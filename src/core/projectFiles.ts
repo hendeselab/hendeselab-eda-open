@@ -4,9 +4,9 @@
  */
 import type { ProjectGraph } from './types';
 
-export const PROJECT_FILE_EXT = '.devre.json';
+export const PROJECT_FILE_EXT = '.hleda.json';
 /** Endings the open dialog offers; the format inside the file decides, not the ending */
-export const PROJECT_OPEN_ACCEPT = '.json,.devre';
+export const PROJECT_OPEN_ACCEPT = '.json,.hleda';
 
 /** Where a project was last saved and what it looked like then */
 export interface SaveRecord {

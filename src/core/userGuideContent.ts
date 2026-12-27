@@ -47,7 +47,7 @@ export interface LocalizedUserGuide {
 }
 
 const GUIDE_TR: LocalizedUserGuide = {
-  title: 'Devre EDA — Kapsamlı Kullanıcı Kılavuzu',
+  title: 'HendeseLab EDA — Kapsamlı Kullanıcı Kılavuzu',
   subtitle:
     'Şematik yakalama, çok katmanlı PCB yerleşimi, SPICE & RF simülasyon, tedarikçi kütüphanesi ve üretim çıktıları için uçtan uca mühendislik rehberi.',
   searchPlaceholder: 'Kılavuzda konu, kural kodu (DRC-008) veya kısayol ara...',
@@ -67,7 +67,7 @@ const GUIDE_TR: LocalizedUserGuide = {
       sections: [
         {
           heading: 'Modüler Çalışma Alanı Yapısı',
-          body: 'Devre EDA tüm donanım mühendisliği akışını tek bir UUID tabanlı proje grafiğinde birleştirir. Ana Giriş üzerinden Tasarım Merkezi (SCH + PCB), Analiz Merkezi (SPICE + RF + Stackup), Kütüphane ve Üretim modüllerine tek tıkla geçebilirsiniz.',
+          body: 'HendeseLab EDA tüm donanım mühendisliği akışını tek bir UUID tabanlı proje grafiğinde birleştirir. Ana Giriş üzerinden Tasarım Merkezi (SCH + PCB), Analiz Merkezi (SPICE + RF + Stackup), Kütüphane ve Üretim modüllerine tek tıkla geçebilirsiniz.',
           steps: [
             'Ana Giriş ekranından "+ Yeni Proje" ile boş proje oluşturun veya hazır devre galerisinden (24 devre: güç, analog, RF, MCU ve IoT) birini açın. Hazır devrelerde değer hesapları şemanın üzerinde yazar.',
             'Tasarım Merkezi’ne girerek Şematik (.SchDoc) ve PCB (.PcbDoc) belgelerini ayrı sekmelerde açın ve F8 ECO senkronizasyonunu izleyin.',
@@ -76,14 +76,14 @@ const GUIDE_TR: LocalizedUserGuide = {
           tip: 'Ctrl+K Komut Paleti ile herhangi bir modüle, bileşene veya komuta farenizi bırakmadan anında ulaşabilirsiniz.',
         },
         {
-          heading: 'Çoklu Proje Çalışma Grubu (.devrews)',
+          heading: 'Çoklu Proje Çalışma Grubu (.hldwrk)',
           body: 'Sol proje gezgininde aynı anda birden fazla projeyi açık tutabilir, şematik sayfaları ve kartlar arasında veri kaybetmeden geçiş yapabilirsiniz. Açık projeler program kapanıp açıldığında da yerinde durur.',
         },
         {
           heading: 'Yeni Proje, Kaydetme ve Kapatma',
-          body: 'Dosya > Yeni Proje (Alt+N) proje adını, sayfa boyutunu, kart ölçüsünü ve katman sayısını sorar. Projeler varsayılan kayıt klasörüne .devre.json dosyası olarak yazılır.',
+          body: 'Dosya > Yeni Proje (Alt+N) proje adını, sayfa boyutunu, kart ölçüsünü ve katman sayısını sorar. Projeler varsayılan kayıt klasörüne .hleda.json dosyası olarak yazılır.',
           steps: [
-            'Windows uygulamasında klasör baştan Belgeler/Devre EDA olarak ayarlıdır. Tarayıcıda klasörü bir kez siz seçersiniz; Dosya > Varsayılan Kayıt Klasörü ile değişir. Klasör erişimi olmayan tarayıcılarda (Firefox, Safari) kaydetmek dosyayı indirir.',
+            'Windows uygulamasında klasör baştan Belgeler/HendeseLab EDA olarak ayarlıdır. Tarayıcıda klasörü bir kez siz seçersiniz; Dosya > Varsayılan Kayıt Klasörü ile değişir. Klasör erişimi olmayan tarayıcılarda (Firefox, Safari) kaydetmek dosyayı indirir.',
             'Ctrl+S kaydeder, Ctrl+Shift+S başka adla kaydeder, Ctrl+O klasördeki projeleri listeler. Proje adının yanındaki sarı nokta kaydedilmemiş değişikliği gösterir.',
             'Projeyi kapatırken kaydedilmemiş değişiklik varsa "Kaydet ve kapat", "Kaydetmeden kapat" ve "Vazgeç" sorulur. Windows uygulamasından çıkarken de aynı soru gelir.',
           ],
@@ -220,7 +220,7 @@ const GUIDE_TR: LocalizedUserGuide = {
           steps: [
             'DigiKey, Mouser, Özdisan veya JLCPCB’den indirdiğiniz CSV/TSV parça listesini doğrudan içe aktarın.',
             'Ultra Librarian’dan indirdiğiniz Eagle (.lbr) veya KiCad (.kicad_mod / .kicad_sym) dosyalarını sürükleyip bırakın.',
-            'Özel Sembol ve IPC-7351 Ayak Kalıbı sihirbazı ile saniyeler içinde kendi kurumsal kütüphane paketinizi (.devrelib.json) oluşturun.',
+            'Özel Sembol ve IPC-7351 Ayak Kalıbı sihirbazı ile saniyeler içinde kendi kurumsal kütüphane paketinizi (.hldlib.json) oluşturun.',
           ],
         },
       ],
@@ -296,8 +296,8 @@ const GUIDE_TR: LocalizedUserGuide = {
     { code: 'DRC-018', domain: 'DRC', title: 'Kart Konturu Bozuk', description: 'Edge.Cuts çizgileri kapanmıyor, dallanıyor, kesişiyor veya kart dışında ikinci bir sınır oluşturuyor.' },
   ],
   formats: [
-    { ext: '.devre', direction: 'İçe / Dışa Aktar', description: 'Devre EDA yerel UUID tabanlı proje dosyası (Şematik + PCB + Kurallar).' },
-    { ext: '.devrelib.json', direction: 'İçe / Dışa Aktar', description: 'Özel sembol ve PCB ayak kalıbı kütüphane paketi.' },
+    { ext: '.hleda', direction: 'İçe / Dışa Aktar', description: 'HendeseLab EDA yerel UUID tabanlı proje dosyası (Şematik + PCB + Kurallar).' },
+    { ext: '.hldlib.json', direction: 'İçe / Dışa Aktar', description: 'Özel sembol ve PCB ayak kalıbı kütüphane paketi.' },
     { ext: '.kicad_pcb / .kicad_mod / .kicad_sym', direction: 'İçe / Dışa Aktar', description: 'KiCad S-Expression PCB kartı, ayak kalıbı ve sembol kütüphanesi.' },
     { ext: '.lbr (Ultra Librarian / Eagle)', direction: 'İçe Aktar', description: 'Ultra Librarian ve Eagle XML ayak kalıbı paketleri.' },
     { ext: '.csv / .tsv (DigiKey, Mouser, Özdisan, JLCPCB)', direction: 'İçe / Dışa Aktar', description: 'Tedarikçi parça listesi içe aktarma; BOM & CPL dışa aktarma.' },
@@ -309,7 +309,7 @@ const GUIDE_TR: LocalizedUserGuide = {
 };
 
 const GUIDE_EN: LocalizedUserGuide = {
-  title: 'Devre EDA — Comprehensive User Guide',
+  title: 'HendeseLab EDA — Comprehensive User Guide',
   subtitle:
     'End-to-end engineering handbook for schematic capture, multi-layer PCB layout, SPICE & RF simulation, supplier libraries, and fabrication outputs.',
   searchPlaceholder: 'Search topics, rule IDs (DRC-008), or shortcuts...',
@@ -329,7 +329,7 @@ const GUIDE_EN: LocalizedUserGuide = {
       sections: [
         {
           heading: 'Modular Workspace Architecture',
-          body: 'Devre EDA unifies your entire hardware workflow on a single UUID-linked project graph. Launch Design Hub (SCH + PCB), Analysis Hub (SPICE + RF + Stackup), Library, or Manufacturing with one click from the sidebar or Home portal.',
+          body: 'HendeseLab EDA unifies your entire hardware workflow on a single UUID-linked project graph. Launch Design Hub (SCH + PCB), Analysis Hub (SPICE + RF + Stackup), Library, or Manufacturing with one click from the sidebar or Home portal.',
           steps: [
             'Create a blank project via "+ New Project" or open one of the 24 ready circuits (power, analog, RF, MCU and IoT). Their design values are worked out on the sheet.',
             'Enter Design Hub to inspect synchronized Schematic (.SchDoc) and PCB (.PcbDoc) documents and open each in its own dedicated page.',
@@ -338,14 +338,14 @@ const GUIDE_EN: LocalizedUserGuide = {
           tip: 'Press Ctrl+K anywhere to jump to any module, part, or command via the Command Palette.',
         },
         {
-          heading: 'Multi-Project Workspace Group (.devrews)',
+          heading: 'Multi-Project Workspace Group (.hldwrk)',
           body: 'Keep multiple projects open simultaneously in the Workspace Group explorer and switch seamlessly without losing undo history. Open projects are still there after a restart.',
         },
         {
           heading: 'New Project, Saving and Closing',
-          body: 'File > New Project (Alt+N) asks for the name, sheet size, board size and number of layers. Projects are written to the default save folder as .devre.json files.',
+          body: 'File > New Project (Alt+N) asks for the name, sheet size, board size and number of layers. Projects are written to the default save folder as .hleda.json files.',
           steps: [
-            'In the Windows app the folder is Documents/Devre EDA from the start. In a browser you choose it once; File > Default Save Folder changes it. Browsers without folder access (Firefox, Safari) download the file instead.',
+            'In the Windows app the folder is Documents/HendeseLab EDA from the start. In a browser you choose it once; File > Default Save Folder changes it. Browsers without folder access (Firefox, Safari) download the file instead.',
             'Ctrl+S saves, Ctrl+Shift+S saves under another name, Ctrl+O lists the projects in the folder. A yellow dot next to the name marks unsaved changes.',
             'Closing a project with unsaved changes asks whether to save, discard or cancel. The Windows app asks the same when you quit.',
           ],
@@ -482,7 +482,7 @@ const GUIDE_EN: LocalizedUserGuide = {
           steps: [
             'Import component tables exported as CSV/TSV from DigiKey, Mouser, Ozdisan, or JLCPCB Parts.',
             'Drop Ultra Librarian Eagle (.lbr) or KiCad (.kicad_mod / .kicad_sym) files to parse pads and pins automatically.',
-            'Build custom components or parametric IPC-7351 footprints and export reusable .devrelib.json packs.',
+            'Build custom components or parametric IPC-7351 footprints and export reusable .hldlib.json packs.',
           ],
         },
       ],
@@ -558,8 +558,8 @@ const GUIDE_EN: LocalizedUserGuide = {
     { code: 'DRC-018', domain: 'DRC', title: 'Broken Board Outline', description: 'Edge.Cuts lines do not close, branch, cross, or form a second outline outside the board.' },
   ],
   formats: [
-    { ext: '.devre', direction: 'Import / Export', description: 'Native Devre EDA UUID project graph (Schematic + PCB + Rules).' },
-    { ext: '.devrelib.json', direction: 'Import / Export', description: 'Custom symbol and PCB footprint library package.' },
+    { ext: '.hleda', direction: 'Import / Export', description: 'Native HendeseLab EDA UUID project graph (Schematic + PCB + Rules).' },
+    { ext: '.hldlib.json', direction: 'Import / Export', description: 'Custom symbol and PCB footprint library package.' },
     { ext: '.kicad_pcb / .kicad_mod / .kicad_sym', direction: 'Import / Export', description: 'KiCad S-Expression board, footprint, and symbol formats.' },
     { ext: '.lbr (Ultra Librarian / Eagle)', direction: 'Import', description: 'Ultra Librarian & Eagle XML footprint libraries.' },
     { ext: '.csv / .tsv (DigiKey, Mouser, Ozdisan, JLCPCB)', direction: 'Import / Export', description: 'Supplier part catalogs import; BOM & CPL assembly export.' },
@@ -605,7 +605,7 @@ function makeEuroGuide(
 }
 
 const GUIDE_DE = makeEuroGuide(GUIDE_EN, {
-  title: 'Devre EDA — Benutzerhandbuch',
+  title: 'HendeseLab EDA — Benutzerhandbuch',
   subtitle: 'Umfassendes Handbuch für Schaltplanentwurf, Multilayer-PCB-Layout, SPICE- & HF-Simulation, Bibliotheken und Fertigungsdaten.',
   searchPlaceholder: 'Themen, Regel-IDs (DRC-008) oder Tastenkürzel suchen...',
   downloadMdLabel: 'Handbuch herunterladen (.md)',
@@ -626,7 +626,7 @@ const GUIDE_DE = makeEuroGuide(GUIDE_EN, {
 });
 
 const GUIDE_FR = makeEuroGuide(GUIDE_EN, {
-  title: 'Devre EDA — Guide Utilisateur Complet',
+  title: 'HendeseLab EDA — Guide Utilisateur Complet',
   subtitle: 'Manuel d’ingénierie pour la saisie de schémas, le routage PCB multicouche, la simulation SPICE/RF, les bibliothèques et la fabrication.',
   searchPlaceholder: 'Rechercher un sujet, une règle (DRC-008) ou un raccourci...',
   downloadMdLabel: 'Télécharger le Guide (.md)',
@@ -647,7 +647,7 @@ const GUIDE_FR = makeEuroGuide(GUIDE_EN, {
 });
 
 const GUIDE_ES = makeEuroGuide(GUIDE_EN, {
-  title: 'Devre EDA — Guía Completa de Usuario',
+  title: 'HendeseLab EDA — Guía Completa de Usuario',
   subtitle: 'Manual integral de ingeniería para esquemáticos, diseño PCB multicapa, simulación SPICE/RF, bibliotecas y fabricación.',
   searchPlaceholder: 'Buscar temas, reglas (DRC-008) o atajos...',
   downloadMdLabel: 'Descargar Guía (.md)',
@@ -668,7 +668,7 @@ const GUIDE_ES = makeEuroGuide(GUIDE_EN, {
 });
 
 const GUIDE_IT = makeEuroGuide(GUIDE_EN, {
-  title: 'Devre EDA — Guida Utente Completa',
+  title: 'HendeseLab EDA — Guida Utente Completa',
   subtitle: 'Manuale ingegneristico completo per cattura schematica, layout PCB multistrato, simulazione SPICE/RF, librerie e produzione.',
   searchPlaceholder: 'Cerca argomenti, codici regola (DRC-008) o scorciatoie...',
   downloadMdLabel: 'Scarica Guida (.md)',

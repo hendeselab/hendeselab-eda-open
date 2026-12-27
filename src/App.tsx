@@ -131,7 +131,7 @@ import {
   type UserThemeConfig,
 } from './core/themes';
 import architectureDoc from '../ARCHITECTURE.md?raw';
-import { AppLogo } from './components/AppLogo';
+import { HendeseLogo } from './components/HendeseLogo';
 import { HomeWorkspace } from './components/HomeWorkspace';
 import { DesignStudioHub } from './components/DesignStudioHub';
 import { AnalysisStudioHub } from './components/AnalysisStudioHub';
@@ -172,12 +172,12 @@ import { type NewProjectOptions, createEmptyProject } from './core/newProject';
 import { cleanProjectName, freeName, projectFileName, projectFingerprint } from './core/projectFiles';
 import { type StoredFile, desktopApi, projectStore } from './platform/projectStore';
 
-const LEGACY_STORAGE_KEY = 'devre_eda_project_v1';
+const LEGACY_STORAGE_KEY = 'hendeselab_eda_project_v1';
 /** Undo steps kept; snapshots share unchanged parts, so depth costs little memory */
 const UNDO_LIMIT = 200;
-const WORKSPACE_STORAGE_KEY = 'devre_eda_workspace_v2';
-const LANG_STORAGE_KEY = 'devre_eda_lang_v1';
-const AI_CONTROL_STORAGE_KEY = 'devre_eda_ai_control_v1';
+const WORKSPACE_STORAGE_KEY = 'hendeselab_eda_workspace_v2';
+const LANG_STORAGE_KEY = 'hendeselab_eda_lang_v1';
+const AI_CONTROL_STORAGE_KEY = 'hendeselab_ai_control_v1';
 
 function loadInitialLanguage(): Language {
   try {
@@ -226,7 +226,7 @@ function loadInitialWorkspace(): WorkspaceGroup {
             : validProjects[0].uuid;
           return {
             version: 1,
-            name: parsed.name || 'ProjectGroup_1.devrews',
+            name: parsed.name || 'ProjectGroup_1.hldwrk',
             activeProjectId: activeId,
             projects: validProjects,
           };
@@ -1642,7 +1642,7 @@ export default function App() {
       onSaveSheetCopy: () => {
         const active = getActiveSheet(project);
         handleDownloadText(
-          `${project.name}_${active.name.replace(/\s+/g, '_')}.devre-sheet.json`,
+          `${project.name}_${active.name.replace(/\s+/g, '_')}.hleda-sheet.json`,
           exportSheetCopyJson(project, active.id)
         );
         notify(`Sayfa kopyası kaydedildi: ${active.name}`);
@@ -1900,7 +1900,7 @@ export default function App() {
 
   const activeSaved = files.states[project.uuid] === 'saved';
   useEffect(() => {
-    document.title = `${activeSaved ? '' : '● '}${project.name} — Devre EDA`;
+    document.title = `${activeSaved ? '' : '● '}${project.name} — HendeseLab EDA`;
   }, [activeSaved, project.name]);
   // In a browser the open projects stay in its storage, but the files would be out of date
   const outdated = Object.values(files.states).includes('changed');
@@ -2197,8 +2197,8 @@ export default function App() {
         id: 'go-home',
         categoryTr: 'Modül',
         categoryEn: 'Module',
-        labelTr: 'Devre EDA Ana Giriş & Proje Merkezi',
-        labelEn: 'Devre EDA Suite Hub & Projects',
+        labelTr: 'HendeseLab EDA Ana Giriş & Proje Merkezi',
+        labelEn: 'HendeseLab EDA Suite Hub & Projects',
         keywords: 'home workspace projects suite',
         onExecute: () => setActiveTab('home'),
       },
@@ -2583,7 +2583,7 @@ export default function App() {
         }}
       />
 
-      {/* Devre EDA Parent Suite Bar + Contextual Design Menu Bar */}
+      {/* HendeseLab EDA Parent Suite Bar + Contextual Design Menu Bar */}
       <header className="h-12 px-3.5 border-b border-[var(--border-hairline)] bg-[var(--bg-shell)] flex items-center justify-between gap-3 shrink-0 z-30">
         {/* Zone 1: Parent Brand Wordmark + Contextual Design Menu or Suite Module Breadcrumb */}
         <div className="flex items-center gap-3 min-w-0">
@@ -2593,9 +2593,9 @@ export default function App() {
             className="flex items-center gap-2 shrink-0 hover:opacity-90 transition-opacity"
             title={t(lang, 'nav.home')}
           >
-            <AppLogo size={26} />
+            <HendeseLogo size={26} />
             <span className="text-sm font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap">
-              Devre EDA
+              HendeseLab EDA
             </span>
           </button>
 
@@ -2886,7 +2886,7 @@ export default function App() {
         {/* Left Vertical Suite Launcher Rail — Spacious Card Nav on Hub Views, Compact Icon Rail on Dense CAD Views */}
         {railMode !== 'hidden' && (
         <nav
-          aria-label="Devre EDA Navigation"
+          aria-label="HendeseLab EDA Navigation"
           className={`${
             isHubView ? 'w-[208px] px-2.5' : railMode === 'full' ? 'w-[84px] px-1.5' : 'w-[52px] px-1'
           } shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-shell)] flex flex-col py-3 gap-2 overflow-y-auto relative transition-all`}
@@ -2960,7 +2960,7 @@ export default function App() {
                     }
                   >
                     {item.id === 'home' ? (
-                      <AppLogo size={24} />
+                      <HendeseLogo size={24} />
                     ) : (
                       <Icon className="w-5 h-5" />
                     )}
@@ -3030,7 +3030,7 @@ export default function App() {
                   }
                 >
                   {item.id === 'home' ? (
-                    <AppLogo size={22} />
+                    <HendeseLogo size={22} />
                   ) : (
                     <Icon className="w-5 h-5" />
                   )}
@@ -3090,10 +3090,37 @@ export default function App() {
             </div>
           )}
 
+          {/* Subtle Decorative Hexagonal Mesh at bottom of expanded Hub Rail */}
+          {isHubView && (
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 180 120"
+              className="w-full h-24 mt-auto opacity-25 pointer-events-none select-none shrink-0"
+            >
+              {[
+                [26, 28],
+                [68, 28],
+                [47, 64],
+                [89, 64],
+                [26, 100],
+                [68, 100],
+                [110, 100],
+              ].map(([cx, cy], idx) => (
+                <polygon
+                  key={idx}
+                  points={`${cx},${cy - 18} ${cx + 16},${cy - 9} ${cx + 16},${cy + 9} ${cx},${cy + 18} ${cx - 16},${cy + 9} ${cx - 16},${cy - 9}`}
+                  fill={idx === 2 ? 'rgba(var(--accent-primary-rgb), 0.25)' : 'none'}
+                  stroke="var(--accent-cyan)"
+                  strokeWidth="1"
+                />
+              ))}
+            </svg>
+          )}
+
           {/* Bottom Rail Actions */}
           <div
             className={`${
-              isHubView ? 'w-full mt-auto pt-2 flex items-center justify-between gap-1.5' : 'mt-auto pt-2 w-12 flex flex-col items-center gap-1'
+              isHubView ? 'w-full pt-2 flex items-center justify-between gap-1.5' : 'mt-auto pt-2 w-12 flex flex-col items-center gap-1'
             } border-t border-[var(--border-subtle)] shrink-0`}
           >
             <button
@@ -3581,7 +3608,7 @@ export default function App() {
       {(!isEditor || layoutApi.stored.bars.status) && (
       <footer className="h-7 px-3.5 border-t border-[var(--border-hairline)] bg-[var(--bg-shell)] flex items-center justify-between text-[11px] text-[var(--text-muted)] shrink-0">
         <div className="flex items-center gap-2.5 font-mono tabular-nums truncate">
-          <span className="text-[var(--text-secondary)] font-semibold">Devre EDA</span>
+          <span className="text-[var(--text-secondary)] font-semibold">HendeseLab EDA</span>
           <span className="opacity-40" aria-hidden="true">|</span>
           {statusNotice ? (
             <span style={{ color: 'var(--accent-cyan)' }} className="font-medium" data-testid="status-notice">

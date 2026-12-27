@@ -22,7 +22,7 @@ export function createEmptyProject(o: NewProjectOptions): ProjectGraph {
   const size = (v: number) => mmToNm(Math.min(BOARD_LIMITS_MM.max, Math.max(BOARD_LIMITS_MM.min, v)));
   return {
     schemaVersion: 1,
-    format: 'devre-v1',
+    format: 'hleda-v1',
     uuid: `proj-${now.getTime().toString(36)}-${Math.floor(Math.random() * 36 ** 5).toString(36).padStart(5, '0')}`,
     revision: 1,
     name: o.name,

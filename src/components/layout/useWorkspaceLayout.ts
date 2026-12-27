@@ -10,8 +10,8 @@ import {
   setPanelMode,
 } from '../../core/workspaceLayout';
 
-const LAYOUT_KEY = 'devre_eda_panel_layout_v1';
-const SAVED_KEY = 'devre_eda_saved_layouts_v1';
+const LAYOUT_KEY = 'hendeselab_panel_layout_v1';
+const SAVED_KEY = 'hendeselab_saved_layouts_v1';
 /** Below this width the side panels would leave no room to draw, so they wait at the edge */
 const NARROW_PX = 1024;
 

@@ -94,7 +94,7 @@ export const SHEET_SPECS: Record<SheetSize, SheetSpec> = {
 export const DEFAULT_SHEET_CONFIG: SchematicSheetConfig = {
   size: 'A4',
   orientation: 'landscape',
-  company: 'Devre EDA',
+  company: 'HendeseLab EDA · Circuit Studio',
   date: '2026-12-09',
 };
 
@@ -617,7 +617,7 @@ const BASE_AND_SUPPLIER_COMPONENTS: ComponentDefinition[] = [
     defaultValue: '1V AC',
     unit: 'V',
     mpn: 'SIM-ONLY',
-    manufacturer: 'Devre EDA Sim',
+    manufacturer: 'HendeseLab Sim',
     footprintId: null,
     spicePrefix: 'V',
     spicePinOrder: ['1', '2'],
@@ -640,7 +640,7 @@ const BASE_AND_SUPPLIER_COMPONENTS: ComponentDefinition[] = [
     defaultValue: 'V(out)',
     unit: 'V',
     mpn: 'SIM-ONLY',
-    manufacturer: 'Devre EDA Sim',
+    manufacturer: 'HendeseLab Sim',
     footprintId: null,
     spicePrefix: 'P',
     spicePinOrder: ['1'],
@@ -829,7 +829,7 @@ const BASE_AND_SUPPLIER_COMPONENTS: ComponentDefinition[] = [
     defaultValue: '+3V3',
     unit: 'V',
     mpn: 'NET-REF',
-    manufacturer: 'Devre EDA Core',
+    manufacturer: 'HendeseLab Core',
     footprintId: null,
     spicePrefix: 'V',
     spicePinOrder: ['1'],
@@ -849,7 +849,7 @@ const BASE_AND_SUPPLIER_COMPONENTS: ComponentDefinition[] = [
     defaultValue: '+5V',
     unit: 'V',
     mpn: 'NET-REF',
-    manufacturer: 'Devre EDA Core',
+    manufacturer: 'HendeseLab Core',
     footprintId: null,
     spicePrefix: 'V',
     spicePinOrder: ['1'],
@@ -869,7 +869,7 @@ const BASE_AND_SUPPLIER_COMPONENTS: ComponentDefinition[] = [
     defaultValue: '0V',
     unit: 'V',
     mpn: 'NET-REF',
-    manufacturer: 'Devre EDA Core',
+    manufacturer: 'HendeseLab Core',
     footprintId: null,
     spicePrefix: '0',
     spicePinOrder: ['1'],
@@ -937,12 +937,12 @@ export function createRcReferenceProject(): ProjectGraph {
   const now = '2026-12-09T14:00:00Z';
   return {
     schemaVersion: 1,
-    format: 'devre-v1',
-    uuid: 'devre-proj-rc-lpf-001',
+    format: 'hleda-v1',
+    uuid: 'hleda-proj-rc-lpf-001',
     revision: 1,
     name: 'RC_Alcak_Geciren_Filtre',
     description:
-      'ARCHITECTURE.md FR-04 referans devresi: 1 kΩ, 100 nF birinci dereceden RC alçak geçiren filtre (fc = 1591.55 Hz).',
+      'HLEDA-DOC-001 FR-04 referans devresi: 1 kΩ, 100 nF birinci dereceden RC alçak geçiren filtre (fc = 1591.55 Hz).',
     updatedAt: now,
     components: [
       {
@@ -1247,8 +1247,8 @@ export function createRlcMvpProject(): ProjectGraph {
   const now = new Date().toISOString();
   return {
     schemaVersion: 1,
-    format: 'devre-v1',
-    uuid: 'devre-proj-rlc-mvp-002',
+    format: 'hleda-v1',
+    uuid: 'hleda-proj-rlc-mvp-002',
     revision: 1,
     name: 'RLC_Rezonans_Filtre_Karti',
     description:
@@ -1638,12 +1638,12 @@ export function create50MhzRfFilterProject(): ProjectGraph {
   const now = new Date().toISOString();
   return {
     schemaVersion: 1,
-    format: 'devre-v1',
-    uuid: 'devre-proj-rf-lpf-50mhz',
+    format: 'hleda-v1',
+    uuid: 'hleda-proj-rf-lpf-50mhz',
     revision: 1,
     name: 'RF_50MHz_Butterworth_LPF',
     description:
-      'ARCHITECTURE.md Bölüm 16 referansı: 50 Ω kaynak ve yük arasında 50 MHz 3. derece Pi/T LC Alçak Geçiren Filtre.',
+      'HLEDA-DOC-001 Bölüm 16 referansı: 50 Ω kaynak ve yük arasında 50 MHz 3. derece Pi/T LC Alçak Geçiren Filtre.',
     updatedAt: now,
     components: [
       {
@@ -1915,8 +1915,8 @@ export function createMcuControlBoardProject(): ProjectGraph {
   const stack4 = STACKUP_PRESETS.find((s) => s.layers === 4) ?? STACKUP_PRESETS[2];
   return {
     schemaVersion: 1,
-    format: 'devre-v1',
-    uuid: 'devre-proj-mcu-4l-board-b',
+    format: 'hleda-v1',
+    uuid: 'hleda-proj-mcu-4l-board-b',
     revision: 1,
     name: 'MCU_Kontrol_Karti_4L',
     description:
@@ -1928,7 +1928,7 @@ export function createMcuControlBoardProject(): ProjectGraph {
         name: '1. MCU & USB Arayüz',
         size: 'A3',
         orientation: 'landscape',
-        company: 'Devre EDA · Kart B (P1)',
+        company: 'HendeseLab EDA · Kart B (P1)',
         date: '2026-12-10',
       },
       {
@@ -1936,7 +1936,7 @@ export function createMcuControlBoardProject(): ProjectGraph {
         name: '2. 3V3 Regülatör & Filtre',
         size: 'A4',
         orientation: 'landscape',
-        company: 'Devre EDA · Kart B (P1)',
+        company: 'HendeseLab EDA · Kart B (P1)',
         date: '2026-12-10',
       },
     ],
@@ -2423,7 +2423,7 @@ export function createMcuControlBoardProject(): ProjectGraph {
 export const TOUCHSTONE_FIXTURES: Record<string, { label: string; content: string }> = {
   demo_lpf_50mhz: {
     label: 'demo_lpf_50mhz.s2p (50 MHz Butterworth LPF · DB)',
-    content: `! Devre EDA Synthetic Golden Reference: 50 MHz 3rd-Order LPF
+    content: `! HendeseLab EDA Synthetic Golden Reference: 50 MHz 3rd-Order LPF
 ! Reference impedance Z0 = 50 Ohm
 # MHZ S DB R 50
 5.0   -26.4 -101.5  -0.06  -11.5  -0.06  -11.5  -26.4 -101.5
@@ -2443,7 +2443,7 @@ export const TOUCHSTONE_FIXTURES: Record<string, { label: string; content: strin
   },
   wilkinson_2400mhz: {
     label: 'wilkinson_2400mhz.s2p (2.4 GHz Wilkinson · MA)',
-    content: `! Devre EDA Reference: 2.4 GHz Wilkinson Power Divider (Port 1 -> Port 2)
+    content: `! HendeseLab EDA Reference: 2.4 GHz Wilkinson Power Divider (Port 1 -> Port 2)
 # GHZ S MA R 50
 1.4  0.340  -42.0  0.655  -52.0  0.655  -52.0  0.320  -45.0
 1.6  0.265  -58.0  0.678  -60.5  0.678  -60.5  0.250  -61.0
@@ -2460,7 +2460,7 @@ export const TOUCHSTONE_FIXTURES: Record<string, { label: string; content: strin
   },
   lna_5800mhz: {
     label: 'lna_5800mhz.s2p (5.8 GHz LNA Active Stage · DB)',
-    content: `! Devre EDA Reference: 5.8 GHz Low Noise Amplifier (Active 2-Port)
+    content: `! HendeseLab EDA Reference: 5.8 GHz Low Noise Amplifier (Active 2-Port)
 # GHZ S DB R 50
 5.0  -10.2  -145.0  15.8  110.0  -24.5  42.0  -11.5  -132.0
 5.2  -12.4  -156.0  16.4   96.0  -24.2  36.0  -13.1  -144.0

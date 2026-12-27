@@ -8,7 +8,7 @@ const { app, dialog, ipcMain, shell } = require('electron');
 const fs = require('fs/promises');
 const path = require('path');
 
-const EXT = '.devre.json';
+const EXT = '.hleda.json';
 const MAX_BYTES = 64 * 1024 * 1024;
 
 const settingsFile = () => path.join(app.getPath('userData'), 'project-files.json');
@@ -23,7 +23,7 @@ async function load() {
     // First start, or a damaged file: the defaults are used
   }
   settings = {
-    folder: typeof saved.folder === 'string' ? saved.folder : path.join(app.getPath('documents'), 'Devre EDA'),
+    folder: typeof saved.folder === 'string' ? saved.folder : path.join(app.getPath('documents'), 'HendeseLab EDA'),
     // Files outside the folder that the user chose in a dialog
     files: Array.isArray(saved.files) ? saved.files.filter((f) => typeof f === 'string').slice(-200) : [],
   };
@@ -36,7 +36,7 @@ async function store(patch) {
   await fs.writeFile(settingsFile(), JSON.stringify(settings, null, 2));
 }
 
-const isProject = (file) => file.toLowerCase().endsWith('.json') || file.toLowerCase().endsWith('.devre');
+const isProject = (file) => file.toLowerCase().endsWith('.json') || file.toLowerCase().endsWith('.hleda');
 
 async function allowed(file) {
   const s = await load();
@@ -99,7 +99,7 @@ async function placeFor(folder, name, uuid) {
   }
 }
 
-const filters = [{ name: 'Devre EDA', extensions: ['json', 'devre'] }];
+const filters = [{ name: 'HendeseLab EDA', extensions: ['json', 'hleda'] }];
 
 function registerProjectFiles(getWindow) {
   const handle = (name, run) => ipcMain.handle(`projects:${name}`, (_e, arg) => run(arg));

@@ -440,7 +440,7 @@ export const FootprintWizardModal: React.FC<FootprintWizardModalProps> = ({
       createParametricFootprint({
         family,
         id,
-        name: `DevreEDA_IPC:${id}`,
+        name: `HendeseLab_IPC:${id}`,
         pinCount,
         pitchMm,
         spanMm,

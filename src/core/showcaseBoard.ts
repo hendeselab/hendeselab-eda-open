@@ -50,7 +50,7 @@ export function createUsbRs485NodeProject(options: { routed?: boolean } = {}): P
   return buildReferenceBoard(
     {
       key: 'usb485',
-      uuid: 'devre-proj-usb-rs485-011',
+      uuid: 'hleda-proj-usb-rs485-011',
       name: 'USB_RS485_Sensor_Node',
       description: 'USB-C beslemeli RS-485 sensör düğümü: STM32G030, 3.3 V LDO, ESD koruma, SWD ve I²C (2 katman, iki yüzde GND dolgu).',
       sheetName: '1. USB RS-485 Sensör Düğümü',
