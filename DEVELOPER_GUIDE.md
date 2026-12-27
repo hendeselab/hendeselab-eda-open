@@ -122,6 +122,8 @@ Bu belge, **HendeseLab EDA** projesinin kapsamını, klasör yapısını, kullan
 | `circuitPrototypes.ts`, `exampleBoards.ts`, `referenceBoard.ts` | 24 hazır devre ve onları parça tablosundan kuran üretici |
 | `newProject.ts`, `projectFiles.ts` | Boş proje, dosya adı, kaydedildi / değişti durumu |
 | `schematicBlocks.ts` | Blokların boyutlandırılması, serbest çevre çizimi |
+| `polylineEdit.ts`, `trackEditing.ts`, `zoneEditing.ts` | Yol, via, kablo ve bölge sınırını çekerek düzenleme; bağlı noktalar yerinde kalır |
+| `viaStitching.ts` | Bölge içine via dikişi, yolun yanına via dizisi |
 | `packageBodies.ts` | Parçaların 3B gövdeleri; yeni footprint'in şekli buraya eklenir |
 | `connectivity.ts`, `copperPour.ts`, `drcGeometry.ts`, `erc.ts` | Bakır bağlantısı, dolgu, geometrik DRC, pin tipi matrisli ERC |
 | `gerber.ts`, `gerberParser.ts`, `camVerify.ts` | Gerber X2 yazma, geri okuma ve şematikle karşılaştırma |

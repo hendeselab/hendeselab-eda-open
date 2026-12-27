@@ -1020,6 +1020,7 @@ export function runDrc(
       const area = keepoutPoly(kz);
       for (const item of [...model.tracks, ...model.vias]) {
         if (kz.layer !== 'All' && !item.layers.includes(kz.layer)) continue;
+        if (item.kind === 'track' ? kz.allow?.tracks : kz.allow?.vias) continue;
         const near = itemPolys(item)
           .map((p) => polyPolyNearest(p, area))
           .find((r) => r.dist <= 0);

@@ -89,6 +89,11 @@ import {
   type AlignMode,
 } from '../core/pcbCadTools';
 import { islandToSvgPath } from '../core/copperPour';
+import { nearestSegment, pullPoint, pullSegment, tidyPath } from '../core/polylineEdit';
+import { type TrackGrip, addTrackCorner, cleanTracks, dragTrackCorner, dragTrackSegment, dragVia, gripAt, legsOf, removeTrackCorner } from '../core/trackEditing';
+import { type AreaKind, addAreaCorner, areaFromGraphic, areaRings, closedOutline, cutZone, dragAreaCorner, dragAreaEdge, mergeZones, nextPriority, removeAreaCorner, removeOpening } from '../core/zoneEditing';
+import { fenceTrack, stitchZone, trackWidthFor, viaSizeFor } from '../core/viaStitching';
+import { ContextMenu, type ContextItem } from './ContextMenu';
 import { findRouteConflict } from '../core/liveDrc';
 import { getPcbAnalysis } from '../core/pcbAnalysis';
 import { useSettledProject } from '../hooks/useSettledProject';
@@ -104,13 +109,12 @@ import { addGraphics, editGraphics, getBoardGraphics, getEdgeGraphics, replaceOu
 import { type PtMm, polyBox } from '../core/geometry';
 import { DEFAULT_GRID_CONFIG, displayMultiple, formatLength, formatStep, gridStep, gridStepFor, snapToGrid, stepGrid } from '../core/pcbGrid';
 import { LAYER_PRESETS, getBoardLayers, getLayerInfo, isCopperLayer, layersOfPreset } from '../core/pcbLayers';
-import { cutoutToPoly } from '../core/pcbModel';
+import { cutoutToPoly, getBoardOutlineMm } from '../core/pcbModel';
 import {
   type PcbItemKey,
   type PickContext,
   areaBox,
   deleteItems,
-  dragAreaCorner,
   dragGraphicHandle,
   duplicateItems,
   itemKey,
@@ -155,6 +159,7 @@ type DrawTool =
   | 'draw-table'
   | 'draw-dimension'
   | 'draw-zone'
+  | 'draw-cutout'
   | 'draw-rulearea';
 
 type PcbTool =
@@ -184,8 +189,11 @@ const POINTS_NEEDED: Record<DrawTool, number> = {
   'draw-table': 1,
   'draw-dimension': 3,
   'draw-zone': Infinity,
+  'draw-cutout': Infinity,
   'draw-rulearea': Infinity,
 };
+/** Tools that end in a closed area on copper */
+const isAreaTool = (t: PcbTool) => t === 'draw-zone' || t === 'draw-cutout' || t === 'draw-rulearea';
 const isDrawTool = (t: PcbTool): t is DrawTool => t.startsWith('draw-');
 
 const LAYER_LINE_MM: Partial<Record<PcbLayerId, number>> = { 'Edge.Cuts': 0.15, 'F.CrtYd': 0.05, 'B.CrtYd': 0.05, 'F.Fab': 0.1, 'B.Fab': 0.1 };
@@ -215,6 +223,8 @@ interface PcbStudioProps {
   ecoChanges: EcoChange[];
   drcIssues: RuleIssue[];
   openImpedanceSignal?: number;
+  /** Tool chosen in the main menu; `seq` changes on every request */
+  toolRequest?: { tool: PcbTool; seq: number } | null;
   /** Violation to centre and pulse; `seq` changes on every request */
   focusIssue?: { issue: RuleIssue; seq: number } | null;
   /** Bars the user keeps on screen */
@@ -270,10 +280,14 @@ function drawHint(tool: DrawTool, n: number, tr: boolean): string {
     'draw-table': ['Tablonun sol üst köşesine tıklayın', 'Click the top-left corner'],
     'draw-dimension': [n < 2 ? 'Ölçülecek iki noktayı sürükleyerek verin' : 'Ölçü çizgisinin yerine tıklayın', n < 2 ? 'Drag between the two points to measure' : 'Click to place the dimension line'],
     'draw-zone': ['Dikdörtgen için sürükleyin, serbest şekil için tıklayın · çift tık: kapat', 'Drag for a rectangle, click for a free shape · double click: close'],
+    'draw-cutout': ['Bölgeden çıkarılacak alanı sürükleyin ya da köşe köşe tıklayın · çift tık: kapat', 'Drag the area to take out of the zone, or click its corners · double click: close'],
     'draw-rulearea': ['Dikdörtgen için sürükleyin, serbest şekil için tıklayın · çift tık: kapat', 'Drag for a rectangle, click for a free shape · double click: close'],
   };
   return T[tool][tr ? 0 : 1];
 }
+
+/** Tools the main menu can start */
+export type BoardTool = PcbTool;
 
 export const PcbStudio: React.FC<PcbStudioProps> = ({
   lang,
@@ -283,6 +297,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
   ecoChanges,
   drcIssues,
   openImpedanceSignal,
+  toolRequest,
   focusIssue,
   bars,
   viewSlot,
@@ -344,12 +359,15 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     },
     [setActiveLayer]
   );
-  const [trackWidthMm, setTrackWidthMm] = useState<number>(0.5);
+  /** Width chosen by hand; null follows the net class */
+  const [ownWidthMm, setTrackWidthMm] = useState<number | null>(null);
   const [diffGapMm, setDiffGapMm] = useState<number>(0.25);
   const [viaProtection, setViaProtection] = useState<ViaProtectionType>('tented');
   const [posture, setPosture] = useState<RoutePosture>('45-deg');
   const [flipCorner, setFlipCorner] = useState<boolean>(false);
   const [routeNetName, setRouteNetName] = useState<string>('VOUT');
+  const classWidthMm = useMemo(() => trackWidthFor(project, routeNetName), [project, routeNetName]);
+  const trackWidthMm = ownWidthMm ?? classWidthMm;
   const [zoom, setZoom] = useState<number>(1.05);
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
@@ -537,7 +555,11 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
   /** Items being moved right now */
   const [moving, setMoving] = useState<{ fps: Set<string>; detached: boolean } | null>(null);
   const [boxDrag, setBoxDrag] = useState<{ from: PtMm; to: PtMm } | null>(null);
-  type Handle = { kind: 'gfx' | 'zone' | 'keepout'; uuid: string; index: number; at: PtMm };
+  type Handle = { kind: 'gfx' | 'zone' | 'keepout' | 'track'; uuid: string; index: number; at: PtMm; ring?: number; edge?: boolean };
+  const [menu, setMenu] = useState<{ x: number; y: number; at: PtMm; hit: PcbItemKey | null } | null>(null);
+  /** Zone an opening is being drawn for */
+  const cutTarget = useRef<string | null>(null);
+  const [stitch, setStitch] = useState({ pitchMm: 5, fencePitchMm: 2, fenceGapMm: 0.5 });
   /** What the pressed left button is doing */
   const press = useRef<
     | null
@@ -547,7 +569,11 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     | { mode: 'draw'; cx: number; cy: number }
     | { mode: 'route'; cx: number; cy: number }
     | { mode: 'measure'; cx: number; cy: number }
+    | { mode: 'copper'; key: PcbItemKey; grip: TrackGrip | null; grab: PtMm; cx: number; cy: number; base: ProjectGraph; last: string }
+    | { mode: 'path'; corner: number; segment: number; points: Array<{ xMm: number; yMm: number }>; at: { xMm: number; yMm: number }; finish: boolean; cx: number; cy: number; moved: boolean }
   >(null);
+  /** Clearance that the copper being pulled breaks */
+  const [dragConflict, setDragConflict] = useState<ReturnType<typeof findRouteConflict>>(null);
 
   // Multi-waypoint KiCad interactive router state
   const [routePoints, setRoutePoints] = useState<Array<{ xMm: number; yMm: number }>>([]);
@@ -1094,7 +1120,12 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
         setRulerStart(null);
         setRulerEnd(null);
       }
-      if (next === 'route' || next === 'diff-route' || next === 'via' || next === 'draw-zone' || next === 'draw-rulearea') {
+      if (next === 'draw-cutout') {
+        const z = project.pcb.zones?.find((q) => sel.includes(itemKey('zone', q.uuid)));
+        cutTarget.current = z?.uuid ?? null;
+        if (z) setActiveLayer(z.layer);
+        else setActiveLayer(copperRef.current);
+      } else if (next === 'route' || next === 'diff-route' || next === 'via' || isAreaTool(next)) {
         setActiveLayer(copperRef.current);
       } else if (isDrawTool(next) && isCopperLayer(activeLayerId)) {
         // A stray line on copper is a short waiting to happen, so drawing starts on the last artwork layer
@@ -1102,8 +1133,13 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
       }
       if (next !== 'select') select([]);
     },
-    [activeLayerId, lastArtLayer, pickLayer, select, setActiveLayer]
+    [activeLayerId, lastArtLayer, pickLayer, project.pcb.zones, sel, select, setActiveLayer]
   );
+  useEffect(() => {
+    if (toolRequest) chooseTool(toolRequest.tool);
+    // Only a new request counts
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toolRequest?.seq]);
 
   // ── Pointer position ─────────────────────────────────────────────────────
   const clientToRaw = (clientX: number, clientY: number): PtMm => {
@@ -1134,7 +1170,26 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
               : undefined;
 
   /** Where the tool acts: a pad or drawing point under the pointer, else the grid */
-  const resolvePoint = (raw: PtMm, opts: { shift?: boolean } = {}): { x: number; y: number; pad: PadTarget | null } => {
+  /** Via or track of the net under the pointer: routes start and end there */
+  const copperUnder = (raw: PtMm): { x: number; y: number; net: string } | null => {
+    const drawing = routePoints.length > 0;
+    const ok = (net: string) => !drawing || net.toUpperCase() === routeNetName.toUpperCase();
+    const v = project.pcb.vias.find((q) => ok(q.netName) && Math.hypot(nmToMm(q.xNm) - raw.x, nmToMm(q.yNm) - raw.y) <= Math.max(nmToMm(q.diameterNm) / 2, 6 / pxPerMm));
+    if (v) return { x: nmToMm(v.xNm), y: nmToMm(v.yNm), net: v.netName };
+    if (tool === 'diff-route') return null;
+    for (const t of project.pcb.tracks) {
+      if (t.layer !== activeLayer || !ok(t.netName) || t.points.length < 2) continue;
+      const pts = t.points.map((q) => ({ x: nmToMm(q.xNm), y: nmToMm(q.yNm) }));
+      const reach = nmToMm(t.widthNm) / 2 + 2 / pxPerMm;
+      if (nearestSegment(pts, raw).dist > reach) continue;
+      const end = [pts[0], pts[pts.length - 1]].find((q) => Math.hypot(q.x - raw.x, q.y - raw.y) <= Math.max(reach, 8 / pxPerMm));
+      const on = end ?? nearestSegment(pts, snap(raw.x, raw.y, 'tracks')).at;
+      return { x: Number(on.x.toFixed(4)), y: Number(on.y.toFixed(4)), net: t.netName };
+    }
+    return null;
+  };
+
+  const resolvePoint = (raw: PtMm, opts: { shift?: boolean } = {}): { x: number; y: number; pad: PadTarget | null; net?: string } => {
     const near = 9 / pxPerMm;
     if (['route', 'diff-route', 'via', 'measure', 'draw-dimension', 'set-origin'].includes(tool)) {
       let best: PadTarget | null = null;
@@ -1147,6 +1202,10 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
         }
       }
       if (best) return { x: best.xMm, y: best.yMm, pad: best };
+      if (tool === 'route' || tool === 'diff-route') {
+        const c = copperUnder(raw);
+        if (c) return { x: c.x, y: c.y, pad: null, net: c.net };
+      }
     }
     let hit: PtMm | null = null;
     let d0 = near;
@@ -1161,7 +1220,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     if (tool === 'set-origin') return { x: Number(raw.x.toFixed(3)), y: Number(raw.y.toFixed(3)), pad: null };
     const g = snap(raw.x, raw.y, toolGrid(tool));
     const from = draft?.pts[draft.pts.length - 1];
-    const straight = tool === 'draw-line' || tool === 'draw-polygon' || tool === 'draw-zone' || tool === 'draw-rulearea' || tool === 'draw-dimension';
+    const straight = tool === 'draw-line' || tool === 'draw-polygon' || isAreaTool(tool) || tool === 'draw-dimension';
     if (from && straight && draft && draft.pts.length < 2 + (Number.isFinite(POINTS_NEEDED[draft.tool]) ? 0 : 1e6) && view.constrain45 !== Boolean(opts.shift)) {
       // Keep the grid coordinate along the dominant direction and derive the other one
       const dx = g.x - from.x;
@@ -1241,7 +1300,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     const mm = pts.map((q) => ({ xMm: q.x, yMm: q.y }));
     if (tl === 'draw-zone') {
       if (pts.length < 3) return;
-      const priority = Math.max(0, ...(project.pcb.zones ?? []).map((z) => z.priority ?? 0)) + 1;
+      const priority = nextPriority(project.pcb);
       onUpdatePcbBoard(
         (pcb) => ({ ...pcb, zones: [...(pcb.zones ?? []), { uuid, netName: zoneDraft.net, layer: activeLayer, polygonMm: mm, priority }] }),
         'Bakır Bölge Çizildi',
@@ -1249,6 +1308,27 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
       );
       setTool('select');
       select([itemKey('zone', uuid)]);
+      return;
+    }
+    if (tl === 'draw-cutout') {
+      if (pts.length < 3) return;
+      // The chosen zone, else the uppermost one on this layer; a board-wide zone gets its outline first
+      const list = [...(project.pcb.zones ?? [])].filter((z) => z.layer === activeLayer).sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+      const board = getBoardOutlineMm(project).map((q) => ({ xMm: q.x, yMm: q.y }));
+      const cut = (uuid: string) => {
+        const base = { ...project.pcb, zones: project.pcb.zones?.map((z) => (z.uuid === uuid && !z.polygonMm ? { ...z, polygonMm: board } : z)) };
+        const done = cutZone(base, uuid, pts);
+        return done === base ? null : done;
+      };
+      const target = [...list.filter((z) => z.uuid === cutTarget.current), ...list].find((z) => !z.locked && cut(z.uuid));
+      const next = target ? cut(target.uuid)! : project.pcb;
+      if (!target || next === project.pcb) {
+        onNotify?.(tr ? 'Bu katmanda, bu alanda bir bakır bölge yok' : 'There is no copper zone on this layer here');
+        return;
+      }
+      onUpdatePcbBoard(() => next, 'Bölgeden Alan Çıkarıldı', `${target.netName} · ${target.layer}`);
+      setTool('select');
+      select([itemKey('zone', target.uuid)]);
       return;
     }
     if (tl === 'draw-rulearea') {
@@ -1307,7 +1387,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     }
     const last = draft.pts[draft.pts.length - 1];
     if (Math.hypot(at.x - last.x, at.y - last.y) < 1e-4) return;
-    const area = tool === 'draw-zone' || tool === 'draw-rulearea';
+    const area = isAreaTool(tool);
     if (dragged && area && draft.pts.length === 1) {
       finishDrawing(tool, [last, { x: at.x, y: last.y }, at, { x: last.x, y: at.y }]);
       setDraft(null);
@@ -1362,20 +1442,256 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     if (tool !== 'select' || sel.length !== 1) return [];
     const kind = keyKind(sel[0]);
     const uuid = keyUuid(sel[0]);
-    if (kind === 'gfx') {
-      const g = getBoardGraphics(project.pcb).find((x) => x.uuid === uuid);
-      return g && !g.locked && !['text', 'table'].includes(g.kind) ? graphicHandles(g).map((at, index) => ({ kind, uuid, index, at })) : [];
+    if (kind === 'track') {
+      const t = project.pcb.tracks.find((x) => x.uuid === uuid);
+      return (t?.points ?? []).map((q, index) => ({ kind, uuid, index, at: { x: nmToMm(q.xNm), y: nmToMm(q.yNm) } }));
     }
-    if (kind === 'zone') {
-      const z = project.pcb.zones?.find((x) => x.uuid === uuid);
-      return (z?.polygonMm ?? []).map((q, index) => ({ kind, uuid, index, at: { x: q.xMm, y: q.yMm } }));
-    }
-    if (kind === 'keepout') {
-      const k = project.pcb.keepoutZones?.find((x) => x.uuid === uuid);
-      return k ? keepoutPoly(k).map((at, index) => ({ kind, uuid, index, at })) : [];
-    }
+    if (kind !== 'gfx' && kind !== 'zone' && kind !== 'keepout') return [];
+    const g = kind === 'gfx' ? getBoardGraphics(project.pcb).find((x) => x.uuid === uuid) : undefined;
+    const locked = g?.locked ?? (kind === 'zone' ? project.pcb.zones?.find((x) => x.uuid === uuid)?.locked : project.pcb.keepoutZones?.find((x) => x.uuid === uuid)?.locked);
+    if (locked) return [];
+    if (g && g.kind !== 'polygon') return ['text', 'table'].includes(g.kind) ? [] : graphicHandles(g).map((at, index) => ({ kind, uuid, index, at }));
+    return areaRings(project.pcb, kind, uuid).flatMap((ringPts, ring) => [
+      ...ringPts.map((at, index) => ({ kind, uuid, index, at, ring })),
+      // Middle of every edge: slides the edge
+      ...(ringPts.length <= 60 ? ringPts.map((a, index) => {
+        const b = ringPts[(index + 1) % ringPts.length];
+        return { kind, uuid, index, ring, edge: true, at: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+      }) : []),
+    ]);
     return [];
   }, [project.pcb, sel, tool]);
+
+  /** Handle under the pointer; a corner wins over the middle of an edge */
+  const nearestHandle = (raw: PtMm): Handle | undefined => {
+    const reach = (h: Handle) => Math.hypot(h.at.x - raw.x, h.at.y - raw.y) + (h.edge ? 2 / pxPerMm : 0);
+    return [...handles].sort((a, b) => reach(a) - reach(b)).find((h) => reach(h) < 8 / pxPerMm);
+  };
+
+  /** Moves the grabbed handle; `to` is on the grid */
+  const pullHandle = (base: ProjectGraph, h: Handle, to: PtMm, detach: boolean): PcbBoard => {
+    if (h.kind === 'track') return dragTrackCorner(base, h.uuid, h.index, to, posture, detach, getPcbAnalysis(base).model);
+    if (h.ring === undefined) return dragGraphicHandle(base.pcb, h.uuid, h.index, to);
+    return (h.edge ? dragAreaEdge : dragAreaCorner)(base.pcb, h.kind, h.uuid, h.ring, h.index, to);
+  };
+
+  // ── Actions shared by keys and the right-click menu ──────────────────────
+  const edit = (next: PcbBoard, action: string, detail: string) => {
+    if (next !== project.pcb) onUpdatePcbBoard?.(() => next, action, detail);
+  };
+  const copySelection = (cut = false) => {
+    if (sel.length === 0) return;
+    setPcbClipboard({ keys: sel, pcb: project.pcb });
+    onNotify?.(tr ? `${sel.length} öğe kopyalandı (Ctrl+V: yapıştır)` : `${sel.length} items copied (Ctrl+V to paste)`);
+    if (cut) deleteSelection();
+  };
+  const pasteFrom = (from: { keys: PcbItemKey[]; pcb: PcbBoard } | null, action: string) => {
+    if (!from || from.keys.length === 0) return;
+    const off = Math.max(1, gridMm * 2);
+    const copy = duplicateItems(project.pcb, from.pcb, from.keys, off, off, Date.now().toString(36));
+    if (copy.keys.length === 0) return;
+    edit(copy.pcb, action, `${copy.keys.length} öğe`);
+    select(copy.keys);
+  };
+  const duplicateSelection = () => pasteFrom({ keys: sel, pcb: project.pcb }, 'Çoğaltıldı');
+  const isLocked = (k: PcbItemKey) => {
+    const [kind, id] = [keyKind(k), keyUuid(k)];
+    if (kind === 'fp') return Boolean(project.pcb.footprints.find((f) => f.uuid === id)?.locked);
+    if (kind === 'gfx') return Boolean(getBoardGraphics(project.pcb).find((g) => g.uuid === id)?.locked);
+    if (kind === 'zone') return Boolean(project.pcb.zones?.find((z) => z.uuid === id)?.locked);
+    if (kind === 'keepout') return Boolean(project.pcb.keepoutZones?.find((z) => z.uuid === id)?.locked);
+    return null;
+  };
+  const toggleLock = () => {
+    const [fps, gfx, zones, keepouts] = (['fp', 'gfx', 'zone', 'keepout'] as const).map((k) => uuidsOf(sel, k));
+    const lock = sel.some((k) => isLocked(k) === false);
+    onUpdatePcbBoard?.((pcb) => {
+      const next = {
+        ...pcb,
+        footprints: pcb.footprints.map((f) => (fps.has(f.uuid) ? { ...f, locked: lock } : f)),
+        ...(zones.size ? { zones: pcb.zones?.map((z) => (zones.has(z.uuid) ? { ...z, locked: lock } : z)) } : {}),
+        ...(keepouts.size ? { keepoutZones: pcb.keepoutZones?.map((z) => (keepouts.has(z.uuid) ? { ...z, locked: lock } : z)) } : {}),
+      };
+      return gfx.size ? editGraphics(next, (items) => items.map((g) => (gfx.has(g.uuid) ? { ...g, locked: lock } : g))) : next;
+    }, lock ? 'Kilitlendi' : 'Kilit Açıldı', `${sel.length} öğe`);
+  };
+  const selectNets = () => {
+    const nets = [...uuidsOf(sel, 'track')].map((u) => project.pcb.tracks.find((x) => x.uuid === u)?.netName)
+      .concat([...uuidsOf(sel, 'via')].map((u) => project.pcb.vias.find((x) => x.uuid === u)?.netName))
+      .concat([...uuidsOf(sel, 'zone')].map((u) => project.pcb.zones?.find((x) => x.uuid === u)?.netName));
+    const names = [...new Set(nets.filter((n): n is string => Boolean(n)))];
+    if (names.length > 0) select(names.flatMap((n) => netItems(project.pcb, n)));
+  };
+  /** Width and via size of the net class for the selected copper */
+  const useClassSizes = () => {
+    const [tracks, vias] = [uuidsOf(sel, 'track'), uuidsOf(sel, 'via')];
+    edit(
+      {
+        ...project.pcb,
+        tracks: project.pcb.tracks.map((q) => (tracks.has(q.uuid) ? { ...q, widthNm: mmToNm(trackWidthFor(project, q.netName)) } : q)),
+        vias: project.pcb.vias.map((q) => {
+          if (!vias.has(q.uuid)) return q;
+          const v = viaSizeFor(project, q.netName);
+          return { ...q, diameterNm: mmToNm(v.diameterMm), drillNm: mmToNm(v.drillMm) };
+        }),
+      },
+      'Ağ Sınıfı Ölçüleri Uygulandı',
+      `${tracks.size} yol, ${vias.size} via`
+    );
+  };
+  const addStitching = (key: PcbItemKey, fenceNet = 'GND') => {
+    const tag = Date.now().toString(36);
+    const track = project.pcb.tracks.find((q) => itemKey('track', q.uuid) === key);
+    const res = track ? fenceTrack(project, track, fenceNet, stitch.fencePitchMm, stitch.fenceGapMm, tag) : stitchZone(project, keyUuid(key), stitch.pitchMm, tag);
+    if (res.vias.length === 0) {
+      onNotify?.(
+        res.noSecondLayer
+          ? tr ? 'Via eklenmedi: bu ağın bakırı ikinci bir katmanda yok. Önce diğer katmana da bölge çizin.' : 'No vias added: the net has no copper on a second layer here. Draw a zone there first.'
+          : tr ? 'Kurallara uyan boş yer bulunamadı' : 'No place left that meets the rules'
+      );
+      return;
+    }
+    edit({ ...project.pcb, vias: [...project.pcb.vias, ...res.vias] }, 'Via Dikişi Eklendi', `${res.vias.length} via`);
+    onNotify?.(tr ? `${res.vias.length} via eklendi, ${res.skipped} yer kurallara uymadığı için boş bırakıldı` : `${res.vias.length} vias added, ${res.skipped} places skipped by the rules`);
+  };
+  const copyZoneTo = (uuid: string, layer: CopperLayer) => {
+    const z = project.pcb.zones?.find((q) => q.uuid === uuid);
+    if (!z) return;
+    const id = `zone-${Date.now().toString(36)}`;
+    edit({ ...project.pcb, zones: [...(project.pcb.zones ?? []), { ...z, uuid: id, layer, locked: false }] }, 'Bölge Katmana Kopyalandı', `${z.netName} · ${layer}`);
+    select([itemKey('zone', id)]);
+  };
+  const mergeSelected = () => {
+    const m = mergeZones(project.pcb, [...uuidsOf(sel, 'zone')]);
+    if (!m) onNotify?.(tr ? 'Birleştirmek için bölgeler aynı ağda ve katmanda olmalı, birbirine değmeli' : 'Zones must share net and layer and touch each other to be merged');
+    else {
+      edit(m.pcb, 'Bölgeler Birleştirildi', `${uuidsOf(sel, 'zone').size} bölge`);
+      select([itemKey('zone', m.uuid)]);
+    }
+  };
+  /** Gives a board-wide zone an outline of its own */
+  const outlineZone = (uuid: string) =>
+    edit({ ...project.pcb, zones: project.pcb.zones?.map((z) => (z.uuid === uuid ? { ...z, polygonMm: getBoardOutlineMm(project).map((q) => ({ xMm: q.x, yMm: q.y })) } : z)) }, 'Bölge Sınırı Açıldı', 'Kart konturu');
+
+  const menuItems = (at: PtMm, hit: PcbItemKey | null): { title?: string; items: ContextItem[] } => {
+    const L = (a: string, b: string) => (tr ? a : b);
+    const one = sel.length === 1 ? sel[0] : null;
+    const kind = one ? keyKind(one) : null;
+    const id = one ? keyUuid(one) : '';
+    const near = 9 / pxPerMm;
+    const items: ContextItem[] = [];
+    if (!hit) {
+      return {
+        items: [
+          { id: 'route', label: L('Yol çiz', 'Route track'), shortcut: 'X', onClick: () => chooseTool('route') },
+          { id: 'zone', label: L('Bakır bölge çiz', 'Draw copper zone'), onClick: () => chooseTool('draw-zone') },
+          { id: 'cutout', label: L('Bölgeden alan çıkar', 'Cut out of a zone'), disabled: !project.pcb.zones?.some((z) => z.polygonMm), onClick: () => chooseTool('draw-cutout') },
+          { id: 'rulearea', label: L('Yasak bölge çiz', 'Draw rule area'), onClick: () => chooseTool('draw-rulearea') },
+          null,
+          { id: 'paste', label: L('Yapıştır', 'Paste'), shortcut: 'Ctrl+V', disabled: !pcbClipboard, onClick: () => pasteFrom(pcbClipboard, 'Yapıştırıldı') },
+          { id: 'select-all', label: L('Tümünü seç', 'Select all'), shortcut: 'Ctrl+A', onClick: () => select(pickInBox(project, { x: -1e4, y: -1e4 }, { x: 1e4, y: 1e4 }, pickContext)) },
+          { id: 'fit', label: L('Kartı ekrana sığdır', 'Fit board'), shortcut: 'Home', onClick: () => fitBoardToViewport() },
+          null,
+          { id: 'clean', label: L('Gereksiz yol ve via parçalarını temizle', 'Clean up tracks and vias'), onClick: () => {
+            const c = cleanTracks(project.pcb);
+            edit(c.pcb, 'Yollar Temizlendi', `${c.removed} parça`);
+            onNotify?.(c.removed ? L(`${c.removed} gereksiz parça silindi`, `${c.removed} redundant pieces removed`) : L('Gereksiz parça yok', 'Nothing to clean up'));
+          } },
+        ],
+      };
+    }
+    if (kind === 'track') {
+      const t = project.pcb.tracks.find((q) => q.uuid === id);
+      const grip = gripAt(project.pcb, id, at, near);
+      const inner = grip?.part === 'corner' && t && grip.index > 0 && grip.index < t.points.length - 1;
+      items.push(
+        { id: 'corner-add', label: L('Köşe ekle', 'Add corner'), onClick: () => edit(addTrackCorner(project.pcb, id, snapOn(id, at)), 'Yola Köşe Eklendi', t?.netName ?? '') },
+        ...(inner ? [{ id: 'corner-remove', label: L('Köşeyi sil', 'Remove corner'), onClick: () => edit(removeTrackCorner(project.pcb, id, grip.index), 'Yol Köşesi Silindi', t.netName) }] : []),
+        { id: 'net', label: L('Ağın tüm bakırını seç', 'Select all copper of the net'), shortcut: 'U', onClick: selectNets },
+        { id: 'class-size', label: L('Ağ sınıfı genişliğini uygula', 'Use net class width'), onClick: useClassSizes },
+        { id: 'fence', label: L('İki yanına GND via dizisi ekle', 'Add ground via fence'), disabled: t?.netName === 'GND', onClick: () => addStitching(one!) },
+        null
+      );
+    } else if (kind === 'via') {
+      items.push(
+        { id: 'net', label: L('Ağın tüm bakırını seç', 'Select all copper of the net'), shortcut: 'U', onClick: selectNets },
+        { id: 'class-size', label: L('Ağ sınıfı ölçüsünü uygula', 'Use net class size'), onClick: useClassSizes },
+        null
+      );
+    } else if (kind === 'zone' || kind === 'keepout' || kind === 'gfx') {
+      const rings = areaRings(project.pcb, kind, id);
+      const lock = isLocked(one!);
+      let corner: { ring: number; index: number } | null = null;
+      let best = near;
+      rings.forEach((q, ring) => q.forEach((c, index) => {
+        const d = Math.hypot(c.x - at.x, c.y - at.y);
+        if (d <= best) [best, corner] = [d, { ring, index }];
+      }));
+      const c = corner as { ring: number; index: number } | null;
+      const ring = rings.reduce((b, q, i) => (nearestSegment([...q, q[0]], at).dist < nearestSegment([...rings[b], rings[b][0]], at).dist ? i : b), 0);
+      if (rings.length > 0 && !lock) {
+        items.push(
+          { id: 'corner-add', label: L('Köşe ekle', 'Add corner'), onClick: () => edit(addAreaCorner(project.pcb, kind, id, at)?.pcb ?? project.pcb, 'Köşe Eklendi', NAMES[kind]) },
+          ...(c && rings[c.ring].length > 3 ? [{ id: 'corner-remove', label: L('Köşeyi sil', 'Remove corner'), onClick: () => edit(removeAreaCorner(project.pcb, kind, id, c.ring, c.index), 'Köşe Silindi', NAMES[kind]) }] : [])
+        );
+      }
+      if (kind === 'zone') {
+        const z = project.pcb.zones?.find((q) => q.uuid === id);
+        items.push(
+          ...(z?.polygonMm
+            ? [{ id: 'cutout', label: L('İçinden alan çıkar', 'Cut an opening'), disabled: Boolean(lock), onClick: () => chooseTool('draw-cutout') }]
+            : [{ id: 'outline', label: L('Sınırını düzenlenebilir yap', 'Make the outline editable'), onClick: () => outlineZone(id) }]),
+          ...(ring > 0 && !lock ? [{ id: 'opening-remove', label: L('Bu boşluğu kapat', 'Close this opening'), onClick: () => edit(removeOpening(project.pcb, id, ring), 'Boşluk Kapatıldı', z?.netName ?? '') }] : []),
+          null,
+          ...activeCopperLayers.filter((l) => l !== z?.layer).map((l) => ({ id: `copy-${l}`, label: L(`${l} katmanına kopyala`, `Copy to ${l}`), onClick: () => copyZoneTo(id, l) })),
+          { id: 'stitch', label: L(`Via dikişi ekle (${stitch.pitchMm} mm)`, `Stitch with vias (${stitch.pitchMm} mm)`), onClick: () => addStitching(one!) },
+          { id: 'net', label: L('Ağın tüm bakırını seç', 'Select all copper of the net'), shortcut: 'U', onClick: selectNets }
+        );
+      }
+      const g = kind === 'gfx' ? getBoardGraphics(project.pcb).find((q) => q.uuid === id) : undefined;
+      if (g && g.layer !== 'Edge.Cuts' && closedOutline(g)) {
+        const turn = (to: 'zone' | 'keepout') => {
+          const uuid = `${to}-${Date.now().toString(36)}`;
+          const layer = isCopperLayer(g.layer) ? g.layer : copperRef.current;
+          edit(areaFromGraphic(project.pcb, id, to === 'zone' ? { kind: 'zone', netName: zoneDraft.net, layer } : { kind: 'keepout' }, uuid), 'Çizim Bölgeye Çevrildi', to);
+          select([itemKey(to, uuid)]);
+        };
+        items.push({ id: 'to-zone', label: L('Bakır bölgeye çevir', 'Turn into a copper zone'), onClick: () => turn('zone') }, { id: 'to-keepout', label: L('Yasak bölgeye çevir', 'Turn into a rule area'), onClick: () => turn('keepout') });
+      }
+      items.push(null);
+    } else if (kind === 'fp') {
+      items.push(
+        { id: 'flip', label: L('Kartın diğer yüzüne al', 'Flip to the other side'), shortcut: 'F', disabled: Boolean(isLocked(one!)), onClick: () => onFlipFootprint(id) },
+        { id: 'rats', label: L('Bağlantı çizgilerini göster', 'Show its ratsnest'), onClick: () => setLocalRats((cur) => { const next = new Set(cur); if (!next.delete(id)) next.add(id); return next; }) },
+        null
+      );
+    } else if (!one) {
+      const zones = uuidsOf(sel, 'zone').size;
+      if (zones > 1) items.push({ id: 'merge', label: L('Bölgeleri birleştir', 'Merge zones'), onClick: mergeSelected });
+      if (uuidsOf(sel, 'track').size + uuidsOf(sel, 'via').size > 0) {
+        items.push({ id: 'net', label: L('Ağların tüm bakırını seç', 'Select all copper of the nets'), shortcut: 'U', onClick: selectNets }, { id: 'class-size', label: L('Ağ sınıfı ölçülerini uygula', 'Use net class sizes'), onClick: useClassSizes });
+      }
+      items.push(null);
+    }
+    const real = sel.some((k) => keyKind(k) !== 'pad');
+    if (real) {
+      items.push(
+        { id: 'rotate', label: L('90° döndür', 'Rotate 90°'), shortcut: 'R', onClick: () => (selectedUuid ? onRotateFootprint(selectedUuid) : rotateSelection()) },
+        { id: 'copy', label: L('Kopyala', 'Copy'), shortcut: 'Ctrl+C', onClick: () => copySelection() },
+        { id: 'duplicate', label: L('Çoğalt', 'Duplicate'), shortcut: 'Ctrl+D', onClick: duplicateSelection },
+        ...(sel.some((k) => isLocked(k) !== null) ? [{ id: 'lock', label: sel.some((k) => isLocked(k) === false) ? L('Kilitle', 'Lock') : L('Kilidi aç', 'Unlock'), shortcut: 'L', onClick: toggleLock }] : []),
+        null,
+        { id: 'properties', label: L('Özellikler', 'Properties'), onClick: () => (floatProperties ? patchView({ propertiesOpen: true }) : onShowProperties()) },
+        { id: 'delete', label: L('Sil', 'Delete'), shortcut: 'Del', danger: true, onClick: deleteSelection }
+      );
+    }
+    return { title: one && kind ? `${NAMES[kind]}${pickedNet ? ` · ${pickedNet}` : ''}` : L(`${sel.length} öğe`, `${sel.length} items`), items };
+  };
+  const NAMES: Record<string, string> = tr
+    ? { fp: 'Footprint', track: 'Yol', via: 'Via', pad: 'Pad', gfx: 'Çizim', zone: 'Bakır bölge', keepout: 'Yasak bölge' }
+    : { fp: 'Footprint', track: 'Track', via: 'Via', pad: 'Pad', gfx: 'Drawing', zone: 'Copper zone', keepout: 'Rule area' };
+  /** Grid point nearest to `at`, for a new corner on a track */
+  const snapOn = (_uuid: string, at: PtMm) => snap(at.x, at.y, 'tracks');
 
   // Hotkeys: Esc, Del, arrows, R, U, N / Shift+N grid, X route, D diff pair, V via, K cut, E erase, H pan, Home fit …
   useEffect(() => {
@@ -1393,16 +1709,14 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
       } else if (ctrl && !e.shiftKey && (key === 'c' || key === 'x')) {
         if (sel.length === 0) return;
         use();
-        setPcbClipboard({ keys: sel, pcb: project.pcb });
-        onNotify?.(tr ? `${sel.length} öğe kopyalandı (Ctrl+V: yapıştır)` : `${sel.length} items copied (Ctrl+V to paste)`);
-        if (key === 'x') deleteSelection();
+        copySelection(key === 'x');
       } else if (ctrl && !e.shiftKey && key === 'v') {
-        if (!pcbClipboard || !onUpdatePcbBoard) return;
+        if (!pcbClipboard) return;
         use();
-        const off = Math.max(1, gridMm * 2);
-        const copy = duplicateItems(project.pcb, pcbClipboard.pcb, pcbClipboard.keys, off, off, Date.now().toString(36));
-        onUpdatePcbBoard(() => copy.pcb, 'Yapıştırıldı', `${copy.keys.length} öğe`);
-        select(copy.keys);
+        pasteFrom(pcbClipboard, 'Yapıştırıldı');
+      } else if (ctrl && key === 'd') {
+        use();
+        duplicateSelection();
       } else if (ctrl && key === 'a') {
         use();
         chooseTool('select');
@@ -1443,12 +1757,8 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
         use();
         rotateSelection();
       } else if (key === 'u' && sel.length > 0) {
-        const nets = [...uuidsOf(sel, 'track')].map((u) => project.pcb.tracks.find((x) => x.uuid === u)?.netName)
-          .concat([...uuidsOf(sel, 'via')].map((u) => project.pcb.vias.find((x) => x.uuid === u)?.netName));
-        const names = [...new Set(nets.filter((n): n is string => Boolean(n)))];
-        if (names.length === 0) return;
         use();
-        select(names.flatMap((n) => netItems(project.pcb, n)));
+        selectNets();
       } else if (key === 'h') {
         use();
         chooseTool('pan');
@@ -1475,8 +1785,8 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
             netName: routeNetName,
             xNm: mmToNm(hoverMm.xMm),
             yNm: mmToNm(hoverMm.yMm),
-            diameterNm: mmToNm(0.8),
-            drillNm: mmToNm(0.4),
+            diameterNm: mmToNm(viaSizeFor(project, routeNetName).diameterMm),
+            drillNm: mmToNm(viaSizeFor(project, routeNetName).drillMm),
             protection: viaProtection,
           });
           setActiveLayer((cur) => {
@@ -1499,9 +1809,15 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
       } else if (e.key === 'Backspace' && draft && draft.pts.length > 1) {
         use();
         setDraft({ ...draft, pts: draft.pts.slice(0, -1) });
+      } else if (e.key === 'Backspace' && routePoints.length > 0) {
+        use();
+        // One leg back; the first point ends the route
+        setRoutePoints(routePoints.slice(0, -1));
       } else if (e.key === 'Escape') {
         const p = press.current;
-        if (p && (p.mode === 'move' || p.mode === 'handle')) onLivePcb(p.base.pcb);
+        if (p && (p.mode === 'move' || p.mode === 'handle' || p.mode === 'copper')) onLivePcb(p.base.pcb);
+        if (p?.mode === 'path') setRoutePoints(p.points);
+        setDragConflict(null);
         press.current = null;
         setMoving(null);
         setBoxDrag(null);
@@ -1523,16 +1839,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
         setTool('select');
       } else if (key === 'l' && sel.length > 0 && onUpdatePcbBoard) {
         use();
-        const fps = uuidsOf(sel, 'fp');
-        const gfx = uuidsOf(sel, 'gfx');
-        const lock = !(
-          project.pcb.footprints.filter((f) => fps.has(f.uuid)).every((f) => f.locked) &&
-          getBoardGraphics(project.pcb).filter((g) => gfx.has(g.uuid)).every((g) => g.locked)
-        );
-        onUpdatePcbBoard((pcb) => {
-          const next = { ...pcb, footprints: pcb.footprints.map((f) => (fps.has(f.uuid) ? { ...f, locked: lock } : f)) };
-          return gfx.size ? editGraphics(next, (items) => items.map((g) => (gfx.has(g.uuid) ? { ...g, locked: lock } : g))) : next;
-        }, lock ? 'Kilitlendi' : 'Kilit Açıldı', `${sel.length} öğe`);
+        toggleLock();
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel.length > 0) {
         use();
         deleteSelection();
@@ -1635,23 +1942,30 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
         } else setRulerEnd(pt);
         return;
       case 'via':
-        onAddVia({
-          uuid: `via-${Date.now()}`,
-          netName: at.pad?.netName ?? routeNetName,
-          xNm: mmToNm(at.x),
-          yNm: mmToNm(at.y),
-          diameterNm: mmToNm(0.8),
-          drillNm: mmToNm(0.4),
-          protection: viaProtection,
-        });
+        {
+          const under = pickAt(project, raw, 2 / pxPerMm, pickContext).find((k) => keyKind(k) === 'track');
+          const netName = at.pad?.netName ?? project.pcb.tracks.find((q) => under === itemKey('track', q.uuid))?.netName ?? routeNetName;
+          const size = viaSizeFor(project, netName);
+          onAddVia({ uuid: `via-${Date.now()}`, netName, xNm: mmToNm(at.x), yNm: mmToNm(at.y), diameterNm: mmToNm(size.diameterMm), drillNm: mmToNm(size.drillMm), protection: viaProtection });
+        }
         return;
       case 'route':
       case 'diff-route':
         if (routePoints.length === 0) {
-          if (at.pad?.netName) setRouteNetName(at.pad.netName);
+          const net = at.pad?.netName ?? at.net;
+          if (net) setRouteNetName(net);
           setRoutePoints([pt]);
           press.current = { mode: 'route', ...at0 };
-        } else extendRoute(pt, Boolean(at.pad) || e.detail >= 2);
+        } else {
+          const finish = Boolean(at.pad || at.net) || e.detail >= 2;
+          // Pressing on what is already drawn can become a pull, so the click waits for the release
+          const drawn = routePoints.map((q) => ({ x: q.xMm, y: q.yMm }));
+          const corner = drawn.findIndex((q, i) => i > 0 && Math.hypot(q.x - raw.x, q.y - raw.y) < 8 / pxPerMm);
+          const run = drawn.length > 1 ? nearestSegment(drawn, raw) : null;
+          if (e.detail < 2 && !at.pad && (corner > 0 || (run && run.dist < 5 / pxPerMm))) {
+            press.current = { mode: 'path', corner, segment: run?.index ?? 0, points: routePoints, at: pt, finish, ...at0, moved: false };
+          } else extendRoute(pt, finish);
+        }
         return;
       case 'local-ratsnest': {
         const hit = pickAt(project, raw, tol, { ...pickContext, filter: { ...pickContext.filter, tracks: false, vias: false, graphics: false, zones: false } }).find((k) => keyKind(k) === 'fp');
@@ -1673,8 +1987,8 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     }
 
     // Arrow tool: handle → item → selection box
-    const grab = handles.find((h) => Math.hypot(h.at.x - raw.x, h.at.y - raw.y) < 8 / pxPerMm);
-    if (grab) {
+    const grab = nearestHandle(raw);
+    if (grab && e.detail < 2) {
       press.current = { mode: 'handle', handle: grab, ...at0, base: project, moved: false };
       return;
     }
@@ -1686,6 +2000,12 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     const remove = e.ctrlKey || e.metaKey;
     const already = hit !== null && sel.includes(hit);
     const movable = hit !== null && !add && !remove && keyKind(hit) !== 'pad';
+    if (hit && movable && sel.length <= (already ? 1 : Infinity) && (keyKind(hit) === 'track' || keyKind(hit) === 'via')) {
+      // One track or via is pulled into shape instead of being moved off its place
+      if (!already) select([hit]);
+      press.current = { mode: 'copper', key: hit, grip: keyKind(hit) === 'track' ? gripAt(project.pcb, keyUuid(hit), raw, 0) : null, grab: raw, ...at0, base: project, last: '' };
+      return;
+    }
     if (hit && movable && (already || keyKind(hit) === 'fp')) {
       const keys = already ? sel : [hit];
       if (!already) select(keys);
@@ -1733,7 +2053,19 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     return () => onPickNet(null);
   }, [onPickNet, pickedNet]);
 
-  const handleSvgDoubleClick = () => {
+  const handleSvgDoubleClick = (e: React.MouseEvent<SVGSVGElement>) => {
+    const raw = clientToRaw(e.clientX, e.clientY);
+    const h = tool === 'select' ? nearestHandle(raw) : undefined;
+    if (h?.kind === 'track') {
+      edit(removeTrackCorner(project.pcb, h.uuid, h.index), 'Yol Köşesi Silindi', '');
+      return;
+    }
+    if (h && h.ring !== undefined) {
+      const kind: AreaKind = h.kind;
+      if (h.edge) edit(addAreaCorner(project.pcb, kind, h.uuid, h.at)?.pcb ?? project.pcb, 'Köşe Eklendi', NAMES[kind]);
+      else edit(removeAreaCorner(project.pcb, kind, h.uuid, h.ring, h.index), 'Köşe Silindi', NAMES[kind]);
+      return;
+    }
     if ((tool === 'route' || tool === 'diff-route') && routePoints.length >= 2) {
       commitActiveRoute(routePoints);
       setRoutePoints([]);
@@ -1833,10 +2165,33 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
       if (!far && !p.moved) return;
       p.moved = true;
       const g = snap(p.handle.at.x + dx, p.handle.at.y + dy, 'graphics');
-      const pcb = p.base.pcb;
-      onLivePcb(
-        p.handle.kind === 'gfx' ? dragGraphicHandle(pcb, p.handle.uuid, p.handle.index, g) : dragAreaCorner(pcb, p.handle.kind, p.handle.uuid, p.handle.index, g)
-      );
+      const next = pullHandle(p.base, p.handle, p.handle.kind === 'track' ? snap(raw.x, raw.y, 'tracks') : g, e.ctrlKey || e.metaKey);
+      onLivePcb(next);
+      if (p.handle.kind === 'track') setDragConflict(conflictOf(p.base.pcb, next));
+    } else if (p.mode === 'copper') {
+      if (!far && !p.last) return;
+      const to = snap(raw.x, raw.y, p.grip ? 'tracks' : 'vias');
+      const detach = e.ctrlKey || e.metaKey;
+      const tag = `${to.x},${to.y},${detach}`;
+      if (tag === p.last) return;
+      p.last = tag;
+      setMoving({ fps: new Set(), detached: detach });
+      const model = getPcbAnalysis(p.base).model;
+      const next = detach
+        ? moveItems(p.base, [p.key], to.x - snap(p.grab.x, p.grab.y, 'tracks').x, to.y - snap(p.grab.x, p.grab.y, 'tracks').y, { detach })
+        : p.grip
+          ? dragTrackSegment(p.base, p.grip.uuid, p.grip.index, p.grab, to, posture, model)
+          : dragVia(p.base, keyUuid(p.key), to, posture, model);
+      onLivePcb(next);
+      setDragConflict(conflictOf(p.base.pcb, next));
+    } else if (p.mode === 'path') {
+      if (!far && !p.moved) return;
+      p.moved = true;
+      const pts = p.points.map((q) => ({ x: q.xMm, y: q.yMm }));
+      const to = snap(raw.x, raw.y, 'tracks');
+      const legs = legsOf(posture);
+      const next = tidyPath(p.corner > 0 ? pullPoint(pts, p.corner, to, legs) : pullSegment(pts, p.segment, to, legs), 1e-4);
+      setRoutePoints(next.map((q) => ({ xMm: Number(q.x.toFixed(4)), yMm: Number(q.y.toFixed(4)) })));
     } else if (p.mode === 'pending-move' || p.mode === 'move') {
       if (p.mode === 'pending-move') {
         if (!far) return;
@@ -1852,10 +2207,24 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     }
   };
 
+  /** Closest rule violation of the tracks that differ between two boards */
+  const conflictOf = (before: PcbBoard, after: PcbBoard) => {
+    if (before === after) return null;
+    const old = new Set(before.tracks);
+    let worst: ReturnType<typeof findRouteConflict> = null;
+    for (const q of after.tracks) {
+      if (old.has(q)) continue;
+      const c = findRouteConflict(analysedProject, analysis.model, { netName: q.netName, layer: q.layer, widthMm: nmToMm(q.widthNm), points: q.points.map((k) => ({ x: nmToMm(k.xNm), y: nmToMm(k.yNm) })) });
+      if (c && (!worst || c.gapMm < worst.gapMm)) worst = c;
+    }
+    return worst;
+  };
+
   const endPress = (clientX: number, clientY: number, shift: boolean) => {
     const p = press.current;
     press.current = null;
     if (!p) return;
+    setDragConflict(null);
     const far = Math.hypot(clientX - p.cx, clientY - p.cy) >= DRAG_PX;
     if (p.mode === 'box') {
       setBoxDrag(null);
@@ -1880,18 +2249,44 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
       if (hit && p.keys.length > 1) select([hit]);
     } else if (p.mode === 'handle') {
       if (p.moved) onCommitDragSnapshot(p.base);
+    } else if (p.mode === 'copper') {
+      setMoving(null);
+      if (!p.last) return;
+      if (p.base.pcb !== project.pcb) onCommitDragSnapshot(p.base);
+      else if (!p.grip) onNotify?.(tr ? 'Bu via bir pedin üzerinde; ayırarak taşımak için Ctrl ile sürükleyin' : 'This via sits on a pad; hold Ctrl to move it off');
+    } else if (p.mode === 'path') {
+      if (!p.moved) extendRoute(p.at, p.finish);
     } else if (far) {
       // Press, drag, release draws in one go; a short click keeps the point-by-point way
       const at = resolvePoint(clientToRaw(clientX, clientY), { shift });
       if (p.mode === 'draw') addDrawPoint({ x: at.x, y: at.y }, true);
-      else if (p.mode === 'route') extendRoute({ xMm: at.x, yMm: at.y }, Boolean(at.pad));
+      else if (p.mode === 'route') extendRoute({ xMm: at.x, yMm: at.y }, Boolean(at.pad || at.net));
       else setRulerEnd({ xMm: at.x, yMm: at.y });
     }
+  };
+
+  const openMenu = (e: React.MouseEvent) => {
+    if (tool !== 'select' && tool !== 'pan') {
+      // While something is being drawn the right button steps back like Esc
+      if (draft || routePoints.length > 0) {
+        setDraft(null);
+        setRoutePoints([]);
+      } else chooseTool('select');
+      return;
+    }
+    const at = clientToRaw(e.clientX, e.clientY);
+    const hits = pickAt(project, at, 5 / pxPerMm, pickContext);
+    const hit = hits.find((k) => sel.includes(k)) ?? hits.find((k) => keyKind(k) !== 'pad') ?? null;
+    if (hit && !sel.includes(hit)) select([hit]);
+    if (!hit) select([]);
+    setMenu({ x: e.clientX, y: e.clientY, at, hit });
   };
 
   const handleSvgMouseUp = (e: React.MouseEvent<SVGSVGElement>) => {
     if (panning) {
       setPanning(null);
+      // A right click without a drag opens the menu
+      if (e.button === 2 && Math.hypot(e.clientX - panning.startClientX, e.clientY - panning.startClientY) < DRAG_PX) openMenu(e);
       return;
     }
     if (e.button === 0) endPress(e.clientX, e.clientY, e.shiftKey);
@@ -1976,7 +2371,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusIssue?.seq]);
 
-  const liveConflict = useMemo(
+  const routeConflict = useMemo(
     () =>
       tool === 'route' && livePreviewPts.length >= 2
         ? findRouteConflict(analysedProject, analysis.model, {
@@ -1989,6 +2384,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     [activeLayer, analysedProject, analysis, livePreviewPts, routeNetName, tool, trackWidthMm]
   );
 
+  const liveConflict = dragConflict ?? routeConflict;
   const gndPourActive = Boolean(project.pcb.gndPourEnabled);
   const gndPourLayer = project.pcb.gndPourLayer ?? 'B.Cu';
   const customOutline = project.pcb.outlinePolygonMm;
@@ -2080,7 +2476,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
       { ...toolItem('route', 'pcb-tool-route', ICON.route, tr ? 'Yol çiz (X) · basılı tutup sürükleyin' : 'Route track (X) · press and drag'), more: [toolItem('diff-route', 'pcb-tool-diff-route', ICON.diff, tr ? 'Diferansiyel çift (D)' : 'Differential pair (D)')] },
       { id: 'tune', testId: 'pcb-tool-tune', icon: ICON.tune, title: tr ? 'Uzunluk ayarla (meander)' : 'Tune length (meander)', active: lengthBlocksOpen === 'length', onClick: () => setLengthBlocksOpen('length') },
       toolItem('via', 'pcb-tool-via', ICON.via, 'Via (V)'),
-      toolItem('draw-zone', 'pcb-tool-zone', ICON.zone, tr ? 'Bakır bölge çiz' : 'Draw copper zone'),
+      { ...toolItem('draw-zone', 'pcb-tool-zone', ICON.zone, tr ? 'Bakır bölge (poligon) çiz' : 'Draw copper zone (polygon)'), more: [toolItem('draw-cutout', 'pcb-tool-cutout', ICON.zoneCut, tr ? 'Bölgeden alan çıkar' : 'Cut out of a zone')] },
       toolItem('draw-rulearea', 'pcb-tool-rulearea', ICON.ruleArea, tr ? 'Yasak bölge çiz (keepout)' : 'Draw rule area (keepout)'),
     ],
     [
@@ -2176,12 +2572,13 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
             <select
               aria-label="Bakır Yol Genişliği"
               data-testid="pcb-width-select"
-              value={trackWidthMm}
-              onChange={(e) => setTrackWidthMm(Number(e.target.value))}
+              value={ownWidthMm ?? ''}
+              onChange={(e) => setTrackWidthMm(e.target.value ? Number(e.target.value) : null)}
               className="px-1.5 py-1 rounded bg-[var(--bg-shell)] border border-[var(--border-hairline)] font-mono text-[11px] text-[var(--text-primary)]"
             >
-              {![0.25, 0.5, 0.8, 1.1, 2.0].includes(trackWidthMm) && (
-                <option value={trackWidthMm}>{trackWidthMm.toFixed(2)}mm (Z₀)</option>
+              <option value="">{`${tr ? 'Sınıf' : 'Class'} ${classWidthMm.toFixed(2)}mm`}</option>
+              {ownWidthMm !== null && ![0.25, 0.5, 0.8, 1.1, 2.0].includes(ownWidthMm) && (
+                <option value={ownWidthMm}>{ownWidthMm.toFixed(2)}mm (Z₀)</option>
               )}
               <option value={0.25}>0.25mm</option>
               <option value={0.5}>0.50mm</option>
@@ -2761,6 +3158,14 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
               onChange={(update, detail) => onUpdatePcbBoard((pcb) => update(pcb, { ...project, pcb }), 'Özellik Değişti', detail)}
               onDelete={deleteSelection}
               onRotate={rotateSelection}
+              pour={getProjectPourConfig(project)}
+              stitch={stitch}
+              onStitchChange={setStitch}
+              onAddVias={addStitching}
+              onClassSizes={useClassSizes}
+              onOutlineZone={outlineZone}
+              onCutZone={() => chooseTool('draw-cutout')}
+              onMergeZones={mergeSelected}
               onClose={() => (propertiesSlot ? setSel([]) : patchView({ propertiesOpen: false }))}
             />
           )}
@@ -2960,7 +3365,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
           )}
           {isDrawTool(tool) && (
             <div data-testid="pcb-draw-hint" className="absolute top-7 right-3 z-10 pointer-events-none px-3 py-1 rounded border border-[#20B1C8]/60 bg-[var(--bg-panel)]/95 text-[11px] text-[var(--text-primary)]">
-              <span className="inline-block w-2 h-2 rounded-xs mr-1.5" style={{ backgroundColor: getLayerInfo(tool === 'draw-zone' ? activeLayer : drawingLayer).color }} />
+              <span className="inline-block w-2 h-2 rounded-xs mr-1.5" style={{ backgroundColor: getLayerInfo(tool === 'draw-zone' || tool === 'draw-cutout' ? activeLayer : drawingLayer).color }} />
               {newContour && (
                 <strong className="mr-1 text-[#C9B72E]">{tr ? 'Yeni dış kontur:' : 'New contour:'}</strong>
               )}
@@ -3262,7 +3667,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
                     <path
                       key={`zb-${z.uuid}`}
                       data-testid={`pcb-zone-border-${z.uuid}`}
-                      d={pathOf(z.polygonMm.map((q) => ({ x: q.xMm, y: q.yMm })), true)}
+                      d={[z.polygonMm, ...(z.holesMm ?? [])].map((ringPts) => pathOf(ringPts.map((q) => ({ x: q.xMm, y: q.yMm })), true)).join('')}
                       fill="none"
                       stroke={selIds.has(z.uuid) ? '#FFFFFF' : COPPER_LAYER_COLORS[z.layer]}
                       strokeWidth={(selIds.has(z.uuid) ? 2 : 1) * px}
@@ -3832,7 +4237,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
                 <g data-testid="pcb-draw-preview">
                   <GraphicShape
                     item={preview}
-                    color={tool === 'draw-rulearea' ? '#F43F5E' : getLayerInfo(tool === 'draw-zone' ? activeLayer : drawingLayer).color}
+                    color={tool === 'draw-rulearea' ? '#F43F5E' : getLayerInfo(tool === 'draw-zone' || tool === 'draw-cutout' ? activeLayer : drawingLayer).color}
                     minPx={1.4 * px}
                   />
                 </g>
@@ -3846,20 +4251,24 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
                 </g>
               )}
               {/* Handles of the selected drawing */}
-              {handles.map((h) => (
-                <rect
-                  key={h.index}
-                  data-testid={`pcb-handle-${h.index}`}
-                  x={h.at.x * PX_PER_MM - 4 * px}
-                  y={h.at.y * PX_PER_MM - 4 * px}
-                  width={8 * px}
-                  height={8 * px}
-                  fill="#0B121F"
-                  stroke="#38BDF8"
-                  strokeWidth={1.6 * px}
-                  className="cursor-move"
-                />
-              ))}
+              {handles.map((h) => {
+                const half = (h.edge ? 3 : 4) * px;
+                return (
+                  <rect
+                    key={`${h.ring ?? 0}-${h.index}-${h.edge ? 'e' : 'c'}`}
+                    data-testid={h.edge ? `pcb-edge-${h.ring}-${h.index}` : h.ring ? `pcb-handle-${h.ring}-${h.index}` : `pcb-handle-${h.index}`}
+                    x={h.at.x * PX_PER_MM - half}
+                    y={h.at.y * PX_PER_MM - half}
+                    width={2 * half}
+                    height={2 * half}
+                    rx={h.edge ? half : 0}
+                    fill={h.edge ? '#20B1C8' : '#0B121F'}
+                    stroke={h.edge ? '#0B121F' : '#38BDF8'}
+                    strokeWidth={(h.edge ? 1 : 1.6) * px}
+                    className="cursor-move"
+                  />
+                );
+              })}
               {boxDrag && (
                 <rect
                   data-testid="pcb-selection-box"
@@ -5039,6 +5448,10 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
           </span>
         </div>
       </div>
+      {menu && (() => {
+        const m = menuItems(menu.at, menu.hit);
+        return <ContextMenu x={menu.x} y={menu.y} title={m.title} items={m.items} onClose={() => setMenu(null)} />;
+      })()}
     </div>
   );
 };

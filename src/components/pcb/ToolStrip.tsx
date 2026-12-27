@@ -55,6 +55,11 @@ export const ICON = {
       <path d="M4 4h16v7h-5a3 3 0 0 0 0 6h5v3H4z" fill="currentColor" fillOpacity="0.35" />
     </Svg>
   ),
+  zoneCut: (
+    <Svg>
+      <path fillRule="evenodd" d="M4 4h16v16H4zM9 9h6v6H9z" fill="currentColor" fillOpacity="0.35" />
+    </Svg>
+  ),
   ruleArea: <Ban className="w-4 h-4" />,
   line: <Slash className="w-4 h-4" />,
   arc: (

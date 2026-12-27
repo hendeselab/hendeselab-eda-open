@@ -256,9 +256,15 @@ export function generateKicadPcbSExpr(project: ProjectGraph): string {
       `  (zone (net ${netIndex.get(z.netName) ?? 0}) (net_name ${q(z.netName)}) (layer "${z.layer}") (tstamp ${tstamp(z.uuid)}) (hatch edge 0.5)`,
       ...(z.priority ? [`    (priority ${z.priority})`] : []),
       `    (connect_pads ${connect}(clearance ${n3(cfg.clearanceMm)}))`,
-      '    (min_thickness 0.2) (filled_areas_thickness no)',
-      `    (fill yes (thermal_gap ${n3(cfg.thermalGapMm)}) (thermal_bridge_width ${n3(cfg.thermalSpokeWidthMm)}))`,
+      `    (min_thickness ${n3(cfg.minThicknessMm ?? 0.2)}) (filled_areas_thickness no)`,
+      `    (fill yes${cfg.hatch ? ' (mode hatch)' : ''} (thermal_gap ${n3(cfg.thermalGapMm)}) (thermal_bridge_width ${n3(cfg.thermalSpokeWidthMm)})${
+        cfg.corners && cfg.corners !== 'sharp' ? ` (smoothing ${cfg.corners}) (radius ${n3(cfg.cornerMm ?? 1)})` : ''
+      }${cfg.islands === 'keep' ? ' (island_removal_mode 1)' : cfg.islands === 'min-area' ? ` (island_removal_mode 2) (island_area_min ${n3(cfg.islandMinMm2 ?? 10)})` : ''}${
+        cfg.hatch ? ` (hatch_thickness ${n3(cfg.hatch.lineMm)}) (hatch_gap ${n3(cfg.hatch.gapMm)}) (hatch_orientation 0)` : ''
+      })`,
       `    (polygon (pts ${pts(outline)}))`,
+      // KiCad reads every further polygon of a zone as an opening
+      ...(z.holesMm ?? []).filter((h) => h.length >= 3).map((h) => `    (polygon (pts ${pts(h.map((p) => ({ x: p.xMm, y: p.yMm })))}))`),
       '  )'
     );
   }
@@ -268,7 +274,7 @@ export function generateKicadPcbSExpr(project: ProjectGraph): string {
       `  (zone (net 0) (net_name "") ${layers} (tstamp ${tstamp(kz.uuid)}) (name ${q(kz.reason ?? 'KEEPOUT')}) (hatch edge 0.5)`,
       '    (connect_pads (clearance 0))',
       '    (min_thickness 0.25) (filled_areas_thickness no)',
-      '    (keepout (tracks not_allowed) (vias not_allowed) (pads allowed) (copperpour not_allowed) (footprints allowed))',
+      `    (keepout (tracks ${kz.allow?.tracks ? '' : 'not_'}allowed) (vias ${kz.allow?.vias ? '' : 'not_'}allowed) (pads allowed) (copperpour ${kz.allow?.pour ? '' : 'not_'}allowed) (footprints allowed))`,
       '    (fill (thermal_gap 0.5) (thermal_bridge_width 0.5))',
       `    (polygon (pts ${pts(keepoutPoly(kz))}))`,
       '  )'

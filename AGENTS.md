@@ -26,6 +26,8 @@ src/
 │   ├── pcbSelection.ts / schematicSelection.ts / pcbGrid.ts # Box selection, group moves, grid steps and overrides
 │   ├── newProject.ts / projectFiles.ts # Empty project, file names, saved / changed state
 │   ├── schematicBlocks.ts # Resizing blocks, free outlines and their handles
+│   ├── polylineEdit.ts / trackEditing.ts / zoneEditing.ts # Pulling tracks, wires, vias and zone outlines; held points never move
+│   ├── viaStitching.ts # Vias inside a zone, fence beside a track, sizes from the net class
 │   ├── packageBodies.ts / export3d.ts # 3D bodies of the parts, GLB / STL / OBJ / WRL
 │   ├── dxfImporter.ts  # ASCII DXF board outline & cutout parser + DXF exporter + DWG version guard
 │   ├── pcbCadTools.ts  # Knife track split, meander length tuning, diff-pair router, IPC-7351 footprint wizard, design blocks
@@ -93,5 +95,7 @@ npm run cli -- validate preset:usb485
 - The autorouter routes each net on its own. Differential pairs are not coupled or length-matched, and controlled impedance is not a routing goal.
 - 3D bodies are simple shapes at data sheet size, not vendor models. STEP files can be neither read nor written, and copper pours are not drawn in 3D.
 - Custom footprints and parts are kept in the application and are not embedded in the project file.
+- Track corners are straight: there are no arcs, fillets or teardrops on copper. Parts turn in steps of 90°.
+- Sheets are linked by global labels; hierarchical sheet pins do not exist. Buses are drawings and connect nothing.
 - Exported KiCad zones carry their outline and rules; press `B` in KiCad to fill them.
 - `camVerify.ts` proves that the written Gerber and drill files connect the same nets as the schematic. It does not replace the fabricator's own DFM check.

@@ -110,6 +110,16 @@ const GUIDE_TR: LocalizedUserGuide = {
           ],
         },
         {
+          heading: 'Kabloyu çekerek düzenleme',
+          body: 'Çizilmiş bir kabloyu tutup çekin: tuttuğunuz parça gride oturarak kayar, köşeleri ve ona bağlı dallar takip eder, pinler bağlı kalır.',
+          steps: [
+            'Kablo seçiliyken köşesindeki kareyi çekerek köşeyi, ucundaki kareyi çekerek ucu taşıyın. Köşeye çift tıklamak onu siler.',
+            'Çizim sürerken de önceki köşeleri ve parçaları tutup çekebilirsiniz; Backspace bir köşe geri alır.',
+            'Taşıma iki ayrı ağı birbirine değdirirse alttaki durum çubuğu bunu bildirir.',
+            'Sağ tık menüsünde kabloyu bölme, ağı vurgulama, sembolleri hizalama ve eşit dağıtma bulunur. Ctrl+D seçimi çoğaltır.',
+          ],
+        },
+        {
           heading: 'Bloklar ve Serbest Blok',
           body: 'Blok, devrenin bir bölümünü çerçeveleyip adlandırır. Dikdörtgen blok köşeden köşeye çekilir; Serbest Blok istediğiniz biçimde çizilir.',
           steps: [
@@ -142,6 +152,28 @@ const GUIDE_TR: LocalizedUserGuide = {
             '"Tüm Yolları Temizle" düğmesi kazara silmeyi önlemek için iki aşamalı onay gerektirir.',
           ],
           tip: 'K tuşu (Kes / Knife) ile bir bakır yolu tam tıkladığınız noktadan izolasyon boşluğuyla ikiye bölebilirsiniz.',
+        },
+        {
+          heading: 'Yolu ve viayı çekerek düzenleme',
+          body: 'Yolun bir parçasını tutup çekin: parça yönünü koruyarak kayar, komşu parçalar uzar veya kısalır, padler, vialar ve dallar bağlı kalır. Hedef, yol gridine oturur.',
+          steps: [
+            'Seçili yolun köşelerindeki kareler köşeyi taşır; çift tık köşeyi siler. Via çekilince ona bağlı yollar uzar. Ctrl ile sürüklemek yolu ayırarak bütün olarak taşır.',
+            'Çekerken boşluk kuralı çiğnenirse yer ve ölçü kırmızı gösterilir.',
+            'Yol çizerken önceki köşe ve parçalar çekilebilir, Backspace bir köşe geri alır. Yol, pad dışında bir vianın veya yolun üzerinde de başlayıp bitebilir; ağ adı oradan alınır.',
+            'Genişlik listesindeki Sınıf seçeneği ağ sınıfının genişliğini kullanır. Vialar da ağ sınıfının ölçüsüyle eklenir.',
+            'Birden çok yol veya via seçiliyken Özellikler panelinden genişlik, katman ve çap birlikte değişir.',
+          ],
+        },
+        {
+          heading: 'Bakır bölge (poligon) çizme ve düzenleme',
+          body: 'Yerleştir > Bakır Bölge ya da sağ şeritteki bölge aracıyla dikdörtgen sürükleyin veya köşe köşe tıklayın. Bölge, seçili ağa bağlanır ve diğer bakırdan kurala göre uzak durur.',
+          steps: [
+            'Seçili bölgede kareler köşeyi, noktalar kenarı çeker. Noktaya çift tıklamak köşe ekler, kareye çift tıklamak siler.',
+            'Özellikler panelinde ağ, katman, öncelik, boşluk, en ince bakır, pad bağlantısı, dolu veya ızgara dolgu, bağlantısız adalar ve köşe biçimi ayarlanır.',
+            '"İçinden alan çıkar" bölgede boşluk açar, kenarından keser veya bölgeyi ikiye ayırır. Aynı ağdaki bölgeler sağ tıkla birleştirilir, başka katmana kopyalanır.',
+            'Çizilmiş poligon, dikdörtgen ve daireler sağ tıkla bakır bölgeye veya yasak bölgeye çevrilir. Yasak bölgede yol, via ve dolgudan hangilerinin engelleneceği seçilir.',
+            'Via dikişi, bölge içinde ağın ikinci katmanda da bakırı olan yerlere kurallara uygun via ekler. Yolun iki yanına via dizisi, RF hatları için yolun özelliklerindedir.',
+          ],
         },
         {
           heading: 'Kart Ölçüsü ve Edge.Cuts Katmanı',
@@ -244,6 +276,8 @@ const GUIDE_TR: LocalizedUserGuide = {
     { keys: 'Ctrl + S / Ctrl + Shift + S', scope: 'Genel', action: 'Kaydet / Farklı kaydet' },
     { keys: 'Ctrl + O / Alt + N', scope: 'Genel', action: 'Proje aç / Yeni proje (masaüstünde Ctrl + N de olur)' },
     { keys: 'Ctrl + Z / Ctrl + Y', scope: 'Genel', action: 'Geri Al / İleri Al' },
+    { keys: 'Ctrl + D', scope: 'Şematik / PCB', action: 'Seçimi çoğalt' },
+    { keys: 'Sağ tık', scope: 'Şematik / PCB', action: 'İşlem menüsü (sürüklemek görünümü kaydırır)' },
     { keys: 'Farenin yan tuşları', scope: 'Şematik / PCB', action: 'Geri Al / İleri Al' },
     { keys: 'Fare tekerleği', scope: 'Şematik / PCB', action: 'İmlecin olduğu yere yakınlaş (Shift: yatay, Ctrl: dikey kaydır)' },
     { keys: 'Orta / Sağ tuşla sürükle', scope: 'Şematik / PCB', action: 'Görünümü kaydır' },
@@ -372,6 +406,16 @@ const GUIDE_EN: LocalizedUserGuide = {
           ],
         },
         {
+          heading: 'Pulling a wire into shape',
+          body: 'Take hold of a wire and drag it: that run slides on the grid, its corners and the branches on it follow, and pins stay connected.',
+          steps: [
+            'With the wire selected, drag the square on a corner to move the corner, or the one at the end to move the end. Double clicking a corner removes it.',
+            'Corners and runs can be pulled while you are still drawing as well; Backspace takes one corner back.',
+            'If a move makes two separate nets touch, the status bar says so.',
+            'The right-click menu can split a wire, highlight its net, and align or distribute symbols. Ctrl+D duplicates the selection.',
+          ],
+        },
+        {
           heading: 'Blocks and Free Blocks',
           body: 'A block frames and names a part of the circuit. Drag a rectangle from corner to corner, or use Free Block for any outline.',
           steps: [
@@ -404,6 +448,28 @@ const GUIDE_EN: LocalizedUserGuide = {
             '"Clear All Routes" requires two-step confirmation so existing routing is never wiped accidentally.',
           ],
           tip: 'Press K (Knife) to split an existing copper trace into two isolated segments at the clicked point.',
+        },
+        {
+          heading: 'Pulling tracks and vias into shape',
+          body: 'Take hold of a track and drag it: that run slides and keeps its direction, the runs next to it stretch, and pads, vias and branches stay connected. The target snaps to the track grid.',
+          steps: [
+            'The squares on a selected track move its corners; a double click removes one. Tracks stretch when a via is dragged. Dragging with Ctrl takes the whole track off its place.',
+            'A broken clearance is shown in red with its size while you drag.',
+            'While routing, earlier corners and runs can be pulled and Backspace takes one corner back. A route may also start and end on a via or a track and takes the net from it.',
+            'The Class entry in the width list uses the width of the net class. Vias are placed in the size of the class too.',
+            'With several tracks or vias selected, the Properties panel changes width, layer and diameter together.',
+          ],
+        },
+        {
+          heading: 'Drawing and editing copper zones (polygons)',
+          body: 'Choose Place > Copper Zone or the zone tool on the right, then drag a rectangle or click the corners. The zone belongs to the chosen net and keeps its distance from other copper.',
+          steps: [
+            'On a selected zone squares pull a corner and dots pull an edge. Double click a dot to add a corner, a square to remove it.',
+            'The Properties panel sets net, layer, priority, clearance, minimum width, pad connection, solid or hatched fill, islands and corner shape.',
+            '"Cut an opening" makes a hole, takes a bite out of the border or divides the zone. Zones of one net can be merged and copied to other layers by right click.',
+            'Drawn polygons, rectangles and circles turn into a copper zone or a rule area by right click. A rule area can keep out tracks, vias and pours separately.',
+            'Via stitching adds legal vias where the net has copper on a second layer too. The via fence beside a track, for RF lines, is in the properties of the track.',
+          ],
         },
         {
           heading: 'Board Size and the Edge.Cuts Layer',

@@ -359,10 +359,11 @@ export function autoRouteProject(input: ProjectGraph, options: AutoRouteOptions 
       };
       layers.forEach((l, i) => {
         if (kz.layer !== 'All' && kz.layer !== l) return;
+        if (kz.allow?.tracks) return;
         stamp(wide[i], pad, wReach + GUARD_MM, 2);
         stamp(neck[i], pad, nReach + GUARD_MM, 2);
       });
-      stamp(viaMap, pad, vReach + GUARD_MM, 2);
+      if (!kz.allow?.vias) stamp(viaMap, pad, vReach + GUARD_MM, 2);
     }
     const put = (it: CopperItem, value: 1 | 2) => {
       const own = netKey(it.netName) === key && key !== '';

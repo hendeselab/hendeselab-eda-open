@@ -191,7 +191,7 @@ function translateBoard(pcb: PcbBoard, dx: number, dy: number): PcbBoard {
     vias: pcb.vias.map((v) => ({ ...v, xNm: v.xNm + nx, yNm: v.yNm + ny })),
     ...(pcb.graphics ? { graphics: pcb.graphics.map((g) => translateGraphic(g, dx, dy)) } : {}),
     ...(pcb.zones
-      ? { zones: pcb.zones.map((z) => (z.polygonMm ? { ...z, polygonMm: z.polygonMm.map(mv) } : z)) }
+      ? { zones: pcb.zones.map((z) => ({ ...z, ...(z.polygonMm ? { polygonMm: z.polygonMm.map(mv) } : {}), ...(z.holesMm ? { holesMm: z.holesMm.map((h) => h.map(mv)) } : {}) })) }
       : {}),
     ...(pcb.keepoutZones
       ? {

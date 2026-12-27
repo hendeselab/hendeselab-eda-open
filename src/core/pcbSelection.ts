@@ -16,7 +16,7 @@ import { getFootprintPadsWorldMm, movePcbTracksForFootprintDrag, resolveFootprin
 import { type BoxMm, type PolyMm, type PtMm, boxesNear, pointInPoly, polyBox, polyPolyNearest, rectPoly, shapePoly } from './geometry';
 import { getActiveCopperLayers, mmToNm, nmToMm } from './library';
 import { buildPcbModel, itemPolys, type PcbModel } from './pcbModel';
-import type { CopperLayer, PcbBoard, PcbGraphicItem, PcbLayerId, PcbTrack, ProjectGraph, RoutePosture } from './types';
+import type { CopperLayer, PcbBoard, PcbCopperZone, PcbGraphicItem, PcbLayerId, PcbOutlinePoint, PcbTrack, ProjectGraph, RoutePosture } from './types';
 
 export type PcbItemKind = 'fp' | 'track' | 'via' | 'pad' | 'gfx' | 'zone' | 'keepout';
 export type PcbItemKey = `${PcbItemKind}:${string}`;
@@ -164,15 +164,17 @@ function allCandidates(project: ProjectGraph) {
       [keepoutPoly(k)],
       k.layer === 'All' ? getActiveCopperLayers(project.pcb.stackup) : [k.layer],
       6,
-      'ruleAreas'
+      'ruleAreas',
+      k.locked
     );
   }
   for (const z of project.pcb.zones ?? []) {
     const poly = z.polygonMm && z.polygonMm.length >= 3 ? z.polygonMm.map((p) => ({ x: p.xMm, y: p.yMm })) : model.outline;
+    const rings = [poly, ...(z.holesMm ?? []).map((h) => h.map((p) => ({ x: p.xMm, y: p.yMm })))];
     // Zones are picked at their border so that a board-wide pour does not swallow every click
-    push(itemKey('zone', z.uuid), [poly], [z.layer], 7, 'zones', false, (x, y) => {
+    push(itemKey('zone', z.uuid), [poly], [z.layer], 7, 'zones', z.locked, (x, y) => {
       let best = Infinity;
-      for (let i = 0; i < poly.length; i++) {
+      for (const poly of rings) for (let i = 0; i < poly.length; i++) {
         const a = poly[i];
         const b = poly[(i + 1) % poly.length];
         const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2 || 1e-12;
@@ -285,6 +287,13 @@ export function dragGraphicHandle(pcb: PcbBoard, uuid: string, index: number, to
   });
 }
 
+/** A zone with every point of its outline and openings changed; a board-wide zone has none */
+export const mapZone = (z: PcbCopperZone, f: (p: PcbOutlinePoint) => PcbOutlinePoint): PcbCopperZone => ({
+  ...z,
+  ...(z.polygonMm ? { polygonMm: z.polygonMm.map(f) } : {}),
+  ...(z.holesMm ? { holesMm: z.holesMm.map((h) => h.map(f)) } : {}),
+});
+
 /** Move a group. Tracks between moved and fixed parts stay connected unless `detach` is set. */
 export function moveItems(
   project: ProjectGraph,
@@ -327,7 +336,7 @@ export function moveItems(
     ...(keepouts.size
       ? {
           keepoutZones: (pcb.keepoutZones ?? []).map((k) =>
-            keepouts.has(k.uuid)
+            keepouts.has(k.uuid) && !k.locked
               ? {
                   ...k,
                   xMm: Number((k.xMm + dxMm).toFixed(4)),
@@ -339,7 +348,7 @@ export function moveItems(
         }
       : {}),
     ...(zones.size
-      ? { zones: (pcb.zones ?? []).map((z) => (zones.has(z.uuid) && z.polygonMm ? { ...z, polygonMm: z.polygonMm.map(mv) } : z)) }
+      ? { zones: (pcb.zones ?? []).map((z) => (zones.has(z.uuid) && !z.locked ? mapZone(z, mv) : z)) }
       : {}),
   };
   if (gfx.size) {
@@ -401,8 +410,8 @@ export function deleteItems(pcb: PcbBoard, sel: Iterable<PcbItemKey>): PcbBoard 
     footprints: fps.size ? pcb.footprints.filter((f) => !fps.has(f.uuid) || f.locked) : pcb.footprints,
     tracks: tracks.size ? pcb.tracks.filter((t) => !tracks.has(t.uuid)) : pcb.tracks,
     vias: vias.size ? pcb.vias.filter((v) => !vias.has(v.uuid)) : pcb.vias,
-    ...(zones.size ? { zones: (pcb.zones ?? []).filter((z) => !zones.has(z.uuid)) } : {}),
-    ...(keepouts.size ? { keepoutZones: (pcb.keepoutZones ?? []).filter((k) => !keepouts.has(k.uuid)) } : {}),
+    ...(zones.size ? { zones: (pcb.zones ?? []).filter((z) => !zones.has(z.uuid) || z.locked) } : {}),
+    ...(keepouts.size ? { keepoutZones: (pcb.keepoutZones ?? []).filter((k) => !keepouts.has(k.uuid) || k.locked) } : {}),
   };
   if (gfx.size) next = editGraphics(next, (items) => items.filter((g) => !gfx.has(g.uuid) || g.locked));
   return next;
@@ -429,12 +438,12 @@ export function rotateItems90(project: ProjectGraph, sel: Iterable<PcbItemKey>, 
     tracks: pcb.tracks.map((t) => (tracks.has(t.uuid) ? { ...t, points: t.points.map(turn) } : t)),
     vias: pcb.vias.map((v) => (vias.has(v.uuid) ? turn(v) : v)),
     ...(pcb.zones
-      ? { zones: pcb.zones.map((z) => (zones.has(z.uuid) && z.polygonMm ? { ...z, polygonMm: z.polygonMm.map(turnMm) } : z)) }
+      ? { zones: pcb.zones.map((z) => (zones.has(z.uuid) && !z.locked ? mapZone(z, turnMm) : z)) }
       : {}),
     ...(pcb.keepoutZones
       ? {
           keepoutZones: pcb.keepoutZones.map((k) => {
-            if (!keepouts.has(k.uuid)) return k;
+            if (!keepouts.has(k.uuid) || k.locked) return k;
             const poly = keepoutPoly(k).map((p) => turnMm({ xMm: p.x, yMm: p.y }));
             const b = polyBox(poly.map((p) => ({ x: p.xMm, y: p.yMm })));
             return { ...k, xMm: b.minX, yMm: b.minY, wMm: b.maxX - b.minX, hMm: b.maxY - b.minY, ...(k.polygonMm ? { polygonMm: poly } : {}) };
@@ -466,7 +475,7 @@ export function duplicateItems(
   const dx = mmToNm(dxMm);
   const dy = mmToNm(dyMm);
   const ids = (k: PcbItemKind) => uuidsOf(keys, k);
-  const [fps, tracks, vias, gfx] = (['fp', 'track', 'via', 'gfx'] as const).map(ids);
+  const [fps, tracks, vias, gfx, zones, keepouts] = (['fp', 'track', 'via', 'gfx', 'zone', 'keepout'] as const).map(ids);
   const out: PcbItemKey[] = [];
   const id = (kind: PcbItemKind, i: number) => {
     const u = `${kind}-copy-${stamp}-${i}`;
@@ -486,8 +495,18 @@ export function duplicateItems(
     // A copied outline would sit half on the board, so the profile itself is not duplicated
     .filter((g) => gfx.has(g.uuid) && !(g.layer === 'Edge.Cuts' && isChainKind(g)))
     .map((g, i) => ({ ...translateGraphic(g, dxMm, dyMm), uuid: id('gfx', i), locked: false }));
+  const mv = (p: PcbOutlinePoint) => ({ xMm: Number((p.xMm + dxMm).toFixed(4)), yMm: Number((p.yMm + dyMm).toFixed(4)) });
+  const newZones = (source.zones ?? [])
+    // A second board-wide pour on the same layer would change nothing
+    .filter((z) => zones.has(z.uuid) && z.polygonMm)
+    .map((z, i) => ({ ...mapZone(z, mv), uuid: id('zone', i), locked: false }));
+  const newKeepouts = (source.keepoutZones ?? [])
+    .filter((k) => keepouts.has(k.uuid))
+    .map((k, i) => ({ ...k, ...mv(k), ...(k.polygonMm ? { polygonMm: k.polygonMm.map(mv) } : {}), uuid: id('keepout', i), locked: false }));
   let pcb: PcbBoard = {
     ...target,
+    ...(newZones.length ? { zones: [...(target.zones ?? []), ...newZones] } : {}),
+    ...(newKeepouts.length ? { keepoutZones: [...(target.keepoutZones ?? []), ...newKeepouts] } : {}),
     footprints: [...target.footprints, ...newFps],
     tracks: [...target.tracks, ...newTracks],
     vias: [...target.vias, ...newVias],
@@ -505,27 +524,6 @@ export function netItems(pcb: PcbBoard, netName: string): PcbItemKey[] {
     ...pcb.vias.filter(same).map((v) => itemKey('via', v.uuid)),
     ...(pcb.zones ?? []).filter(same).map((z) => itemKey('zone', z.uuid)),
   ];
-}
-
-/** Move one corner of a zone or rule area */
-export function dragAreaCorner(pcb: PcbBoard, kind: 'zone' | 'keepout', uuid: string, index: number, to: PtMm): PcbBoard {
-  const at = { xMm: Number(to.x.toFixed(4)), yMm: Number(to.y.toFixed(4)) };
-  if (kind === 'zone') {
-    return {
-      ...pcb,
-      zones: (pcb.zones ?? []).map((z) =>
-        z.uuid === uuid && z.polygonMm ? { ...z, polygonMm: z.polygonMm.map((p, i) => (i === index ? at : p)) } : z
-      ),
-    };
-  }
-  return {
-    ...pcb,
-    keepoutZones: (pcb.keepoutZones ?? []).map((k) => {
-      if (k.uuid !== uuid) return k;
-      const poly = keepoutPoly(k).map((p, i) => (i === index ? at : { xMm: p.x, yMm: p.y }));
-      return { ...k, ...areaBox(poly), polygonMm: poly };
-    }),
-  };
 }
 
 /** Bounding box fields stored next to a free-form rule area */

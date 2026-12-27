@@ -292,6 +292,9 @@ export interface PcbKeepoutZone {
   reason?: string;
   /** Free outline; xMm…hMm then hold its bounding box */
   polygonMm?: PcbOutlinePoint[];
+  /** Things that may enter the area anyway; everything is kept out when absent */
+  allow?: { tracks?: boolean; vias?: boolean; pour?: boolean };
+  locked?: boolean;
 }
 
 /**
@@ -304,7 +307,10 @@ export interface PcbCopperZone {
   netName: string;
   layer: CopperLayer;
   polygonMm?: PcbOutlinePoint[];
+  /** Openings cut into the outline */
+  holesMm?: PcbOutlinePoint[][];
   priority?: number;
+  locked?: boolean;
   /** Per-zone overrides of the board pour settings */
   config?: Partial<CopperPourConfig>;
 }
@@ -440,6 +446,16 @@ export interface CopperPourConfig {
   thermalSpokeCount: 2 | 4;
   /** Pad-to-plane connection mode ('thermal' | 'solid' | 'none') */
   connectionType: ThermalReliefConnection;
+  /** Narrowest copper the pour may contain (default 0.2 mm) */
+  minThicknessMm?: number;
+  /** Copper that touches nothing of the net: drop it (default), keep it, or keep it from `islandMinMm2` on */
+  islands?: 'remove' | 'keep' | 'min-area';
+  islandMinMm2?: number;
+  /** Shape of the outline's corners */
+  corners?: 'sharp' | 'chamfer' | 'fillet';
+  cornerMm?: number;
+  /** Grid of lines instead of solid copper */
+  hatch?: { lineMm: number; gapMm: number };
 }
 
 export interface PcbBoard {

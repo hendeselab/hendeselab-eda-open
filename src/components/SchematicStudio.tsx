@@ -4,6 +4,9 @@ import {
   cleanOutline, dragShapeHandle, freeBlock, insideShape, isBlock, isFreeBlock, isResizable, outlineFromStroke, removeCorner, shapeBox, shapeHandles, titleSpot,
 } from '../core/schematicBlocks';
 import { BlockCard, DraftField } from './BlockCard';
+import { ContextMenu, type ContextItem } from './ContextMenu';
+import { nearestSegment, pullPoint, pullSegment } from '../core/polylineEdit';
+import { alignSchItems, dragWireCorner, dragWireSegment, joinedNets } from '../core/schematicSelection';
 import { cleanNetName, type NetRef, wireBranches } from '../core/netNames';
 import { type ApplyNetRename, NetNameEditor } from './NetNameEditor';
 import { ToolGroup, ToolbarRow } from './layout/ToolbarRow';
@@ -141,6 +144,12 @@ function getToolHint(tool: SchematicTool, lang: Language): string | null {
 }
 
 interface SchematicStudioProps {
+  onNotify?: (msg: string) => void;
+  onHighlightNet?: (net: string | null) => void;
+  /** What is selected right now, for copy and duplicate in the main window */
+  selectionRef?: React.MutableRefObject<SchItemKey[]>;
+  /** Commands that live in the main window, for the right-click menu */
+  onCommand?: (cmd: 'place-symbol' | 'paste' | 'select-all' | 'rotate' | 'mirror' | 'cross-probe' | 'cut' | 'copy' | 'duplicate') => void;
   /** Place in the properties panel for the selected block */
   propertiesSlot: HTMLElement | null;
   lang: Language;
@@ -215,6 +224,10 @@ const isNetLabel = (a: SchematicAnnotation) => a.type === 'net-label' || a.type 
 
 export const SchematicStudio: React.FC<SchematicStudioProps> = ({
   propertiesSlot,
+  onNotify,
+  onCommand,
+  onHighlightNet,
+  selectionRef,
   lang,
   project,
   selectedUuid,
@@ -284,6 +297,8 @@ export const SchematicStudio: React.FC<SchematicStudioProps> = ({
     | { mode: 'draw'; cx: number; cy: number }
     | { mode: 'handle'; uuid: string; id: string; cx: number; cy: number; base: ProjectGraph; last: string }
     | { mode: 'outline'; cx: number; cy: number }
+    | { mode: 'wire'; uuid: string; part: 'corner' | 'run'; index: number; at: GridPt; cx: number; cy: number; base: ProjectGraph; last: string }
+    | { mode: 'path'; part: 'corner' | 'run'; index: number; points: GridPt[]; at: GridPt; finish: boolean; cx: number; cy: number; moved: boolean }
     | null
   >(null);
   const [moving, setMoving] = useState<{ detached: boolean } | null>(null);
@@ -292,6 +307,7 @@ export const SchematicStudio: React.FC<SchematicStudioProps> = ({
   const [outlineStroke, setOutlineStroke] = useState<GridPt[] | null>(null);
   /** A block that was just drawn gets its title typed right away */
   const [namingBlock, setNamingBlock] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; at: GridPt; raw: GridPt; key: SchItemKey | null } | null>(null);
   const [boxDrag, setBoxDrag] = useState<{ from: GridPt; to: GridPt } | null>(null);
   const [panning, setPanning] = useState<{
     startX: number;
@@ -454,6 +470,13 @@ export const SchematicStudio: React.FC<SchematicStudioProps> = ({
     [group, selectedAnnotationUuid, selectedUuid, selectedWireUuids]
   );
   const selSet = useMemo(() => new Set(selKeys), [selKeys]);
+  if (selectionRef) selectionRef.current = selKeys;
+  useEffect(
+    () => () => {
+      if (selectionRef) selectionRef.current = [];
+    },
+    [selectionRef]
+  );
   const applySelection = useCallback(
     (keys: SchItemKey[]) => {
       const { comps, wires, anns } = splitSchKeys(new Set(keys));
@@ -627,7 +650,12 @@ export const SchematicStudio: React.FC<SchematicStudioProps> = ({
       const erase = e.key === 'Delete' || e.key === 'Backspace';
       if (e.key === 'Escape') {
         const p = press.current;
-        if (p?.mode === 'move' || p?.mode === 'handle') onLiveEdit(p.base);
+        if (p?.mode === 'move' || p?.mode === 'handle' || p?.mode === 'wire') onLiveEdit(p.base);
+        if (p?.mode === 'path') {
+          press.current = null;
+          setWirePts(p.points);
+          return;
+        }
         press.current = null;
         setMoving(null);
         setBoxDrag(null);
@@ -766,6 +794,17 @@ export const SchematicStudio: React.FC<SchematicStudioProps> = ({
     });
   };
 
+  /** Corner of the selected wire under the pointer, -1 when there is none */
+  const wireCornerAt = (raw: GridPt): number => {
+    if (!selectedWire || selKeys.length !== 1) return -1;
+    const tol = Math.min(0.4, 8 / (GRID_PX * zoom));
+    const last = selectedWire.points.length - 1;
+    // An inner corner on a pin holds that pin and is not pulled
+    return selectedWire.points.findIndex((q, i) => Math.hypot(q.x - raw.x, q.y - raw.y) <= tol && (i === 0 || i === last || !pinNear(project, activeSheet.id, q, 0.01)));
+  };
+  /** Something other than this wire is connected at the point */
+  const tiedAt = (uuid: string, q: GridPt) => isConnectionPoint({ ...project, wires: project.wires.filter((w) => w.uuid !== uuid) }, activeSheet.id, q);
+
   const startMove = (picked: SchItemKey[], at: GridPt, cx: number, cy: number, clicked: SchItemKey | null) => {
     const carriers = sheetAnnotations.filter((a) => a.carry && picked.includes(`ann:${a.uuid}`));
     const keys = [...new Set([...picked, ...carriers.flatMap(contentsOf)])];
@@ -806,8 +845,18 @@ export const SchematicStudio: React.FC<SchematicStudioProps> = ({
         press.current = { mode: 'draw', ...at0 };
         return;
       }
+      const finish = e.detail >= 2 || isConnectionPoint(project, activeSheet.id, pt);
+      // Pressing on what is already drawn can become a pull, so the click waits for the release
+      const raw = clientToFloatGrid(e.clientX, e.clientY);
+      const tol = Math.min(0.45, 9 / (GRID_PX * zoom));
+      const corner = wirePts.findIndex((q, i) => i > 0 && Math.hypot(q.x - raw.x, q.y - raw.y) < tol);
+      const run = wirePts.length > 1 ? nearestSegment(wirePts, raw) : null;
+      if (e.detail < 2 && (corner > 0 || (run && run.dist < tol * 0.6))) {
+        press.current = { mode: 'path', part: corner > 0 ? 'corner' : 'run', index: corner > 0 ? corner : run!.index, points: wirePts, at: pt, finish, ...at0, moved: false };
+        return;
+      }
       const next = wireTo(wirePts, pt);
-      if (e.detail >= 2 || isConnectionPoint(project, activeSheet.id, pt)) commitWire(next);
+      if (finish) commitWire(next);
       else setWirePts(next);
       return;
     }
@@ -829,6 +878,11 @@ export const SchematicStudio: React.FC<SchematicStudioProps> = ({
         press.current = { mode: 'handle', uuid: selectedAnnotation.uuid, id: grip, ...at0, base: project, last: '' };
         return;
       }
+      const corner = wireCornerAt(clientToFloatGrid(e.clientX, e.clientY));
+      if (corner >= 0 && selectedWire && e.detail < 2 && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+        press.current = { mode: 'wire', uuid: selectedWire.uuid, part: 'corner', index: corner, at: pt, ...at0, base: project, last: '' };
+        return;
+      }
       const key = keyAt(e.target);
       const raw = clientToFloatGrid(e.clientX, e.clientY);
       if (key && e.shiftKey) {
@@ -844,6 +898,12 @@ export const SchematicStudio: React.FC<SchematicStudioProps> = ({
         ? pinNear(project, activeSheet.id, raw, Math.min(0.32, 9 / (GRID_PX * zoom)))
         : null;
       if (!many) applySelection([key]);
+      const wire = !many && !e.ctrlKey && !e.metaKey ? sheetWires.find((w) => key === `wire:${w.uuid}`) : undefined;
+      // A wire is pulled into shape: the run under the pointer slides, its corners and branches follow
+      if (wire && wire.points.length >= 2 && wire.points.some((q, i) => (i === 0 || i === wire.points.length - 1 || wire.points.length > 2) && (wire.points.length > 2 || tiedAt(wire.uuid, q)))) {
+        press.current = { mode: 'wire', uuid: wire.uuid, part: 'run', index: nearestSegment(wire.points, raw).index, at: pt, ...at0, base: project, last: '' };
+        return;
+      }
       // Dragging away from a pin draws a wire, no tool change needed
       if (pin) press.current = { mode: 'pin', ...at0, key, at: pin };
       else startMove(many ? selKeys : [key], pt, e.clientX, e.clientY, many ? key : null);
@@ -1091,6 +1151,19 @@ export const SchematicStudio: React.FC<SchematicStudioProps> = ({
       setMoving({ detached: false });
       const { components, wires, annotations } = p.base;
       onLiveEdit({ components, wires, annotations: annotations?.map((a) => (a.uuid === p.uuid ? dragShapeHandle(a, p.id, pt) : a)) });
+    } else if (p.mode === 'wire') {
+      if (!far && !p.last) return;
+      const now = `${pt.x},${pt.y}`;
+      if (now === p.last) return;
+      p.last = now;
+      setMoving({ detached: false });
+      onLiveEdit(p.part === 'run' ? dragWireSegment(p.base, p.uuid, p.index, pt.x - p.at.x, pt.y - p.at.y, Date.now().toString(36)) : dragWireCorner(p.base, p.uuid, p.index, pt));
+    } else if (p.mode === 'path') {
+      if (!far && !p.moved) return;
+      p.moved = true;
+      const legs = prefs.wireMode === 'free' ? 'free' : prefs.wireMode === '45-deg' ? '45' : 'ortho';
+      const next = p.part === 'corner' ? pullPoint(p.points, p.index, pt, legs) : pullSegment(p.points, p.index, pt, legs);
+      if (next.every((q) => Number.isInteger(q.x) && Number.isInteger(q.y))) setWirePts(joinWirePath(next));
     } else if (p.mode === 'move') {
       if (!far && p.last === '0,0,false') return;
       const detach = e.ctrlKey || e.metaKey;
@@ -1129,6 +1202,7 @@ export const SchematicStudio: React.FC<SchematicStudioProps> = ({
       applySelection([`ann:${uuid}`]);
     }
     setFreehandStroke(null);
+    if (panning && 'button' in e && e.button === 2 && Math.hypot(e.clientX - panning.startX, e.clientY - panning.startY) <= DRAG_PX) openMenu(e as unknown as React.MouseEvent);
     setPanning(null);
 
     const p = press.current;
@@ -1138,6 +1212,16 @@ export const SchematicStudio: React.FC<SchematicStudioProps> = ({
     if (!p) return;
     if (p.mode === 'handle') {
       if (p.last) onCommitDragSnapshot(p.base);
+    } else if (p.mode === 'wire') {
+      if (!p.last) return;
+      onCommitDragSnapshot(p.base);
+      const joined = joinedNets(p.base, project);
+      if (joined.length) onNotify?.(lang !== 'tr' ? `This connected ${joined[0].join(' and ')} (Ctrl+Z undoes it)` : `Bu taşıma ${joined[0].join(' ile ')} ağlarını birleştirdi (Ctrl+Z geri alır)`);
+    } else if (p.mode === 'path') {
+      if (p.moved) return;
+      const next = wireTo(p.points, p.at);
+      if (p.finish) commitWire(next);
+      else setWirePts(next);
     } else if (p.mode === 'outline') {
       if (outlineStroke) finishOutline(outlineFromStroke(outlineStroke));
       else {
@@ -1196,6 +1280,111 @@ export const SchematicStudio: React.FC<SchematicStudioProps> = ({
     applySelection([]);
   };
   const rotateGroup = () => onEdit((p) => rotateSchItems90(p, group), 'Seçim Döndürüldü', `${group.length} öğe 90°`);
+
+  const openMenu = (e: React.MouseEvent) => {
+    if (tool !== 'select' && tool !== 'pan') {
+      // While something is being drawn the right button steps back like Esc
+      if (wirePts || shapeStart || outline) {
+        setWirePts(null);
+        setShapeStart(null);
+        setOutline(null);
+      } else onChangeTool('select');
+      return;
+    }
+    const key = keyAt(e.target);
+    if (key && !selSet.has(key)) applySelection([key]);
+    if (!key) applySelection([]);
+    setMenu({ x: e.clientX, y: e.clientY, at: clientToGrid(e.clientX, e.clientY), raw: clientToFloatGrid(e.clientX, e.clientY), key });
+  };
+
+  const menuItems = (m: NonNullable<typeof menu>): { title?: string; items: ContextItem[] } => {
+    const L = (tr: string, en: string) => (lang !== 'tr' ? en : tr);
+    const items: ContextItem[] = [];
+    const comps = splitSchKeys(selKeys).comps;
+    if (!m.key) {
+      return {
+        items: [
+          { id: 'symbol', label: L('Sembol yerleştir', 'Place symbol'), shortcut: 'A', onClick: () => onCommand?.('place-symbol') },
+          { id: 'wire', label: L('Kablo çiz', 'Draw wire'), shortcut: 'W', onClick: () => onChangeTool('wire') },
+          { id: 'label', label: L('Ağ etiketi', 'Net label'), shortcut: 'L', onClick: () => onChangeTool('net-label') },
+          { id: 'global', label: L('Küresel etiket', 'Global label'), shortcut: 'Ctrl+L', onClick: () => onChangeTool('global-label') },
+          { id: 'noconnect', label: L('Bağlantısız işareti', 'No-connect flag'), shortcut: 'Q', onClick: () => onChangeTool('no-connect') },
+          { id: 'block', label: L('Serbest blok çiz', 'Draw free block'), onClick: () => onChangeTool('free-block') },
+          { id: 'text', label: L('Metin', 'Text'), shortcut: 'T', onClick: () => onChangeTool('text') },
+          null,
+          { id: 'paste', label: L('Yapıştır', 'Paste'), shortcut: 'Ctrl+V', onClick: () => onCommand?.('paste') },
+          { id: 'select-all', label: L('Tümünü seç', 'Select all'), shortcut: 'Ctrl+A', onClick: () => onCommand?.('select-all') },
+          { id: 'fit', label: L('Sayfayı ekrana sığdır', 'Fit sheet'), shortcut: 'Home', onClick: fitSheetToViewport },
+        ],
+      };
+    }
+    const wire = selKeys.length === 1 ? sheetWires.find((w) => selKeys[0] === `wire:${w.uuid}`) : undefined;
+    const net = wire ? netOf.get(wire.uuid) : undefined;
+    if (wire) {
+      const near = Math.min(0.5, 10 / (GRID_PX * zoom));
+      const corner = wire.points.findIndex((q, i) => i > 0 && i < wire.points.length - 1 && Math.hypot(q.x - m.raw.x, q.y - m.raw.y) <= near);
+      const put = (points: GridPt[], what: string) => onEdit((p) => ({ ...p, wires: p.wires.map((w) => (w.uuid === wire.uuid ? { ...w, points } : w)) }), 'Kablo Düzenlendi', what);
+      const on = nearestSegment(wire.points, m.at);
+      items.push(
+        ...(corner > 0 ? [{ id: 'corner-remove', label: L('Köşeyi sil', 'Remove corner'), onClick: () => put(joinWirePath([...wire.points.slice(0, corner), ...wirePath(wire.points[corner - 1], wire.points[corner + 1], prefs.wireMode).slice(1, -1), ...wire.points.slice(corner + 1)]), 'köşe silindi') }] : []),
+        {
+          id: 'split',
+          label: L('Kabloyu burada böl', 'Split wire here'),
+          disabled: !Number.isInteger(on.at.x) || !Number.isInteger(on.at.y) || [wire.points[0], wire.points[wire.points.length - 1]].some((q) => q.x === on.at.x && q.y === on.at.y),
+          onClick: () =>
+            onEdit(
+              (p) => ({ ...p, wires: p.wires.flatMap((w) => (w.uuid === wire.uuid ? [{ ...w, points: joinWirePath([...w.points.slice(0, on.index + 1), on.at]) }, { ...w, uuid: `wire-${Date.now()}`, points: joinWirePath([on.at, ...w.points.slice(on.index + 1)]) }] : [w])) }),
+              'Kablo Bölündü',
+              net?.name ?? ''
+            ),
+        },
+        { id: 'highlight', label: L('Ağı vurgula', 'Highlight net'), disabled: !net?.name, onClick: () => onHighlightNet?.(net?.name ?? null) },
+        { id: 'rename', label: L('Ağ adını değiştir', 'Rename net'), disabled: !net, onClick: () => onShowProperties() },
+        null
+      );
+    }
+    if (comps.length === 1 && selKeys.length === 1) {
+      items.push(
+        { id: 'rotate', label: L('90° döndür', 'Rotate 90°'), shortcut: 'R', onClick: () => onCommand?.('rotate') },
+        { id: 'mirror', label: L('Yatay yansıt', 'Mirror'), shortcut: 'X', onClick: () => onCommand?.('mirror') },
+        { id: 'to-pcb', label: L("PCB'de göster", 'Show on board'), onClick: () => onCommand?.('cross-probe') },
+        null
+      );
+    } else if (selKeys.length > 1) {
+      items.push({ id: 'rotate', label: L('Grubu 90° döndür', 'Rotate group 90°'), shortcut: 'R', onClick: rotateGroup });
+      if (comps.length > 1) {
+        const align = (mode: Parameters<typeof alignSchItems>[2], what: string) => () => onEdit((p) => ({ ...p, ...alignSchItems(p, selKeys, mode) }), 'Semboller Hizalandı', what);
+        items.push(
+          null,
+          { id: 'align-left', label: L('Sola hizala', 'Align left'), onClick: align('left', 'sol') },
+          { id: 'align-right', label: L('Sağa hizala', 'Align right'), onClick: align('right', 'sağ') },
+          { id: 'align-top', label: L('Üste hizala', 'Align top'), onClick: align('top', 'üst') },
+          { id: 'align-bottom', label: L('Alta hizala', 'Align bottom'), onClick: align('bottom', 'alt') },
+          { id: 'spread-h', label: L('Yatay eşit dağıt', 'Distribute horizontally'), disabled: comps.length < 3, onClick: align('spread-h', 'yatay') },
+          { id: 'spread-v', label: L('Dikey eşit dağıt', 'Distribute vertically'), disabled: comps.length < 3, onClick: align('spread-v', 'dikey') }
+        );
+      }
+      items.push(null);
+    }
+    const block = selectedAnnotation && isBlock(selectedAnnotation) ? selectedAnnotation : null;
+    if (block) {
+      items.push(
+        { id: 'contents', label: L('İçindekileri seç', 'Select the contents'), onClick: () => applySelection(contentsOf(block)) },
+        ...(block.type === 'sheet-block' && block.targetSheetId ? [{ id: 'open-sheet', label: L('Sayfayı aç', 'Open sheet'), onClick: () => onSelectSheet(block.targetSheetId!) }] : []),
+        null
+      );
+    }
+    items.push(
+      { id: 'cut', label: L('Kes', 'Cut'), shortcut: 'Ctrl+X', onClick: () => onCommand?.('cut') },
+      { id: 'copy', label: L('Kopyala', 'Copy'), shortcut: 'Ctrl+C', onClick: () => onCommand?.('copy') },
+      { id: 'duplicate', label: L('Çoğalt', 'Duplicate'), shortcut: 'Ctrl+D', onClick: () => onCommand?.('duplicate') },
+      null,
+      { id: 'properties', label: L('Özellikler', 'Properties'), onClick: onShowProperties },
+      { id: 'delete', label: L('Sil', 'Delete'), shortcut: 'Del', danger: true, onClick: () => { onEdit((p) => deleteSchItems(p, selKeys), 'Seçim Silindi', `${selKeys.length} öğe`); applySelection([]); } }
+    );
+    const comp = comps.length === 1 && selKeys.length === 1 ? project.components.find((c) => c.uuid === comps[0]) : undefined;
+    return { title: comp ? `${comp.refdes} · ${comp.value}` : wire ? L('Kablo', 'Wire') + (net?.name ? ` · ${net.name}` : '') : selKeys.length > 1 ? L(`${selKeys.length} öğe`, `${selKeys.length} items`) : (selectedAnnotation?.text ?? undefined), items };
+  };
 
   // Below 7 px the dots would run together, so only every fifth is drawn
   const gridCell = GRID_PX * zoom * (GRID_PX * zoom < 7 ? 5 : 1);
@@ -2017,6 +2206,13 @@ export const SchematicStudio: React.FC<SchematicStudioProps> = ({
           onMouseLeave={() => (pointerInside.current = false)}
           onContextMenu={(e) => e.preventDefault()}
           onDoubleClick={(e) => {
+            const wc = wireCornerAt(clientToFloatGrid(e.clientX, e.clientY));
+            if (tool === 'select' && selectedWire && wc > 0 && wc < selectedWire.points.length - 1) {
+              const [a, b] = [selectedWire.points[wc - 1], selectedWire.points[wc + 1]];
+              const points = joinWirePath([...selectedWire.points.slice(0, wc), ...wirePath(a, b, prefs.wireMode).slice(1, -1), ...selectedWire.points.slice(wc + 1)]);
+              onEdit((p) => ({ ...p, wires: p.wires.map((w) => (w.uuid === selectedWire.uuid ? { ...w, points } : w)) }), 'Kablo Düzenlendi', 'köşe');
+              return;
+            }
             const grip = (e.target as Element | null)?.closest?.('[data-handle]')?.getAttribute('data-handle');
             if (tool === 'select' && grip?.startsWith('p') && selectedAnnotation) {
               const next = removeCorner(selectedAnnotation, Number(grip.slice(1)));
@@ -2372,7 +2568,7 @@ export const SchematicStudio: React.FC<SchematicStudioProps> = ({
                           fill="#0B121F"
                           stroke="#38BDF8"
                           strokeWidth="1.5"
-                          pointerEvents="none"
+                          style={{ cursor: 'move' }}
                         />
                       ))}
                     {loose && netName && showNetNames && (
@@ -3307,6 +3503,10 @@ export const SchematicStudio: React.FC<SchematicStudioProps> = ({
           {t(lang, 'sch.multiSheetHint')}
         </span>
       </div>
+      {menu && (() => {
+        const m = menuItems(menu);
+        return <ContextMenu x={menu.x} y={menu.y} title={m.title} items={m.items} onClose={() => setMenu(null)} />;
+      })()}
     </div>
   );
 };

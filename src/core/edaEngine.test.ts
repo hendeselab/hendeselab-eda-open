@@ -6,6 +6,7 @@ import './workspaceLayout.test';
 import './netNames.test';
 import './exampleBoards.test';
 import './projectWork.test';
+import './pathEditing.test';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

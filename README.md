@@ -10,6 +10,7 @@ An open-source application for designing electronic boards, from the schematic t
 
 - **Schematic:** multiple sheets with title block, nets joined by name across sheets, connected dragging, editable net names, rectangular and free-form blocks, ERC with a pin type matrix.
 - **PCB:** 2 to 8 copper layers, all technical layers, board outline on Edge.Cuts, interactive and automatic routing, real copper pours, geometric DRC, impedance calculator, DXF import.
+- **Shaping copper:** pull tracks, vias and schematic wires onto a new place on the grid without losing connections; draw copper zones and edit their corners, edges, openings, fill and pad connection; via stitching and via fences for RF lines.
 - **3D view:** bodies of all library parts drawn to size, export as GLB, STL, OBJ and WRL.
 - **Simulation:** AC and transient analysis, parametric sweep, Smith chart, Touchstone files, stability factors.
 - **Manufacturing:** Gerber X2, Excellon, BOM, pick and place, KiCad board export. The written files are read back and their connections compared with the schematic before release.

@@ -8,7 +8,7 @@ import type { Language } from '../../core/i18n';
 import { mmToNm, nmToMm } from '../../core/library';
 import { getBoardLayers } from '../../core/pcbLayers';
 import { type PcbItemKey, dragGraphicHandle, keyKind, keyUuid, moveItems } from '../../core/pcbSelection';
-import type { CopperLayer, PcbBoard, PcbGraphicItem, PcbGridConfig, PcbLayerId, ProjectGraph, ViaProtectionType } from '../../core/types';
+import type { CopperLayer, CopperPourConfig, PcbBoard, PcbGraphicItem, PcbGridConfig, PcbLayerId, ProjectGraph, ViaProtectionType } from '../../core/types';
 import { LengthInput } from './GridPanel';
 
 const sel = 'w-full px-1 py-1 rounded bg-[var(--bg-shell)] border border-[var(--border-hairline)] text-[11px] text-[var(--text-primary)]';
@@ -20,6 +20,14 @@ const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, ch
   </label>
 );
 
+export interface StitchSettings {
+  pitchMm: number;
+  fencePitchMm: number;
+  fenceGapMm: number;
+}
+
+const action = 'w-full px-2 py-1 rounded border border-[var(--border-hairline)] text-[11px] text-[var(--text-primary)] hover:border-[#20B1C8] disabled:opacity-40';
+
 export const PropertiesPanel: React.FC<{
   lang: Language;
   project: ProjectGraph;
@@ -29,12 +37,23 @@ export const PropertiesPanel: React.FC<{
   onChange: (update: (pcb: PcbBoard, project: ProjectGraph) => PcbBoard, detail: string) => void;
   onDelete: () => void;
   onRotate: () => void;
+  /** Settings a zone uses where it has none of its own */
+  pour: CopperPourConfig;
+  stitch: StitchSettings;
+  onStitchChange: (s: StitchSettings) => void;
+  /** Vias inside a zone, or a fence of this net beside a track */
+  onAddVias: (key: PcbItemKey, fenceNet?: string) => void;
+  onClassSizes: () => void;
+  onOutlineZone: (uuid: string) => void;
+  onCutZone: () => void;
+  onMergeZones: () => void;
   onClose: () => void;
   /** Place in the docked properties panel; without one the box floats over the board */
   slot: HTMLElement | null;
-}> = ({ slot, lang, project, selection, unit, netNames, onChange, onDelete, onRotate, onClose }) => {
+}> = ({ slot, lang, project, selection, unit, netNames, onChange, onDelete, onRotate, onClose, pour, stitch, onStitchChange, onAddVias, onClassSizes, onOutlineZone, onCutZone, onMergeZones }) => {
   const tr = lang === 'tr';
   const { pcb } = project;
+  const [fenceNet, setFenceNet] = React.useState('GND');
   if (selection.length === 0) return null;
   const layers = getBoardLayers(pcb.stackup);
   const copper = layers.filter((l) => l.id.endsWith('.Cu'));
@@ -63,6 +82,15 @@ export const PropertiesPanel: React.FC<{
     </Row>
   );
   const nets: Array<[string, string]> = netNames.map((n) => [n, n]);
+  const check = (key: string, label: string, on: boolean, flip: () => void) => (
+    <label key={key} className="flex items-center gap-2 text-[11px]">
+      <input type="checkbox" data-testid={`prop-${key}`} checked={on} onChange={flip} className="accent-[#20B1C8]" />
+      {label}
+    </label>
+  );
+  const head = (key: string, label: string) => (
+    <div key={key} className="pt-1.5 mt-1 border-t border-[var(--border-subtle)] text-[10.5px] font-semibold text-[var(--text-secondary)]">{label}</div>
+  );
   const body: React.ReactNode[] = [];
   let title = one ? NAMES[kind ?? ''] : `${selection.length} ${tr ? 'öğe seçili' : 'items selected'}`;
   let canDelete = kind !== 'pad';
@@ -94,7 +122,14 @@ export const PropertiesPanel: React.FC<{
       <React.Fragment key="w">{len(tr ? 'Genişlik' : 'Width', nmToMm(t.widthNm), (v) => set({ widthNm: mmToNm(v) }, `W=${v}`), 'prop-width', 0.05)}</React.Fragment>,
       <React.Fragment key="l">{pick(tr ? 'Katman' : 'Layer', t.layer, copper.map((c) => [c.id, c.id]), (v) => set({ layer: v as CopperLayer }, v), 'prop-layer')}</React.Fragment>,
       <React.Fragment key="n">{pick(tr ? 'Ağ' : 'Net', t.netName, nets.some(([n]) => n === t.netName) ? nets : [[t.netName, t.netName || '—'], ...nets], (v) => set({ netName: v }, v), 'prop-net')}</React.Fragment>,
-      <Row key="len" label={tr ? 'Uzunluk' : 'Length'}><span className="font-mono">{nmToMm(l).toFixed(3)} mm</span></Row>
+      <Row key="len" label={tr ? 'Uzunluk' : 'Length'}><span className="font-mono">{nmToMm(l).toFixed(3)} mm</span></Row>,
+      <button key="class" type="button" data-testid="prop-class-size" onClick={onClassSizes} className={action}>{tr ? 'Ağ sınıfı genişliğini uygula' : 'Use net class width'}</button>,
+      <p key="hint" className="text-[10px] leading-relaxed text-[var(--text-muted)]">{tr ? 'Yolu tutup çekin: parça kaydırılır, köşeler takip eder. Köşeye çift tıklamak onu siler.' : 'Drag the track: the run slides and its corners follow. Double click a corner to remove it.'}</p>,
+      head('fence', tr ? 'Yolun iki yanına via dizisi' : 'Via fence beside the track'),
+      <React.Fragment key="fn">{pick(tr ? 'Ağ' : 'Net', fenceNet, nets, setFenceNet, 'fence-net')}</React.Fragment>,
+      <React.Fragment key="fp">{len(tr ? 'Adım' : 'Pitch', stitch.fencePitchMm, (v) => onStitchChange({ ...stitch, fencePitchMm: v }), 'fence-pitch', 0.5)}</React.Fragment>,
+      <React.Fragment key="fg">{len(tr ? 'Yola boşluk' : 'Gap', stitch.fenceGapMm, (v) => onStitchChange({ ...stitch, fenceGapMm: v }), 'fence-gap', 0.1)}</React.Fragment>,
+      <button key="fa" type="button" data-testid="fence-add" disabled={fenceNet === t.netName} onClick={() => onAddVias(one as PcbItemKey, fenceNet)} className={action}>{tr ? 'Vialarını ekle' : 'Add vias'}</button>
     );
   } else if (kind === 'via') {
     const v0 = pcb.vias.find((x) => x.uuid === id);
@@ -110,13 +145,60 @@ export const PropertiesPanel: React.FC<{
     const z = (pcb.zones ?? []).find((x) => x.uuid === id);
     if (!z) return null;
     const set = (patch: Partial<typeof z>, d: string) => onChange((b) => ({ ...b, zones: (b.zones ?? []).map((x) => (x.uuid === id ? { ...x, ...patch } : x)) }), d);
+    const cfg = { ...pour, ...z.config };
+    const conf = (patch: Partial<CopperPourConfig>, d: string) => set({ config: { ...z.config, ...patch } }, d);
+    const word = (a: string, b: string) => (tr ? a : b);
     body.push(
-      <React.Fragment key="n">{pick(tr ? 'Ağ' : 'Net', z.netName, nets, (v) => set({ netName: v }, v), 'prop-net')}</React.Fragment>,
-      <React.Fragment key="l">{pick(tr ? 'Katman' : 'Layer', z.layer, copper.map((c) => [c.id, c.id]), (v) => set({ layer: v as CopperLayer }, v), 'prop-layer')}</React.Fragment>,
-      <Row key="p" label={tr ? 'Öncelik' : 'Priority'}>
-        <input type="number" min={0} max={99} value={z.priority ?? 0} onKeyDown={(e) => e.stopPropagation()} onChange={(e) => set({ priority: Math.max(0, Math.round(Number(e.target.value) || 0)) }, `P${e.target.value}`)} className={sel} />
+      <React.Fragment key="n">{pick(word('Ağ', 'Net'), z.netName, nets.some(([n]) => n === z.netName) ? nets : [[z.netName, z.netName], ...nets], (v) => set({ netName: v }, v), 'prop-net')}</React.Fragment>,
+      <React.Fragment key="l">{pick(word('Katman', 'Layer'), z.layer, copper.map((c) => [c.id, c.id]), (v) => set({ layer: v as CopperLayer }, v), 'prop-layer')}</React.Fragment>,
+      <Row key="p" label={word('Öncelik', 'Priority')}>
+        <input type="number" min={0} max={99} value={z.priority ?? 0} title={word('Üst üste gelen bölgelerde büyük olan kazanır', 'Where zones overlap the higher one wins')} onKeyDown={(e) => e.stopPropagation()} onChange={(e) => set({ priority: Math.max(0, Math.round(Number(e.target.value) || 0)) }, `P${e.target.value}`)} className={sel} />
       </Row>,
-      <React.Fragment key="c">{len(tr ? 'Boşluk' : 'Clearance', z.config?.clearanceMm ?? pcb.pourConfig?.clearanceMm ?? 0.3, (v) => set({ config: { ...z.config, clearanceMm: v } }, `C=${v}`), undefined, 0.05)}</React.Fragment>
+      <React.Fragment key="c">{len(word('Boşluk', 'Clearance'), cfg.clearanceMm, (v) => conf({ clearanceMm: v }, `C=${v}`), 'zone-clearance', 0.05)}</React.Fragment>,
+      <React.Fragment key="mt">{len(word('En ince bakır', 'Min. width'), cfg.minThicknessMm ?? 0.2, (v) => conf({ minThicknessMm: v }, `T=${v}`), 'zone-min', 0.05)}</React.Fragment>,
+      head('h-pads', word('Pad bağlantısı', 'Pad connection')),
+      <React.Fragment key="ct">{pick(word('Biçim', 'Type'), cfg.connectionType, [['thermal', word('Termal köprü', 'Thermal relief')], ['solid', word('Tam dolu', 'Solid')], ['none', word('Bağlama', 'None')]], (v) => conf({ connectionType: v as CopperPourConfig['connectionType'] }, v), 'zone-connect')}</React.Fragment>,
+      ...(cfg.connectionType === 'thermal'
+        ? [
+            <React.Fragment key="tg">{len(word('Hava boşluğu', 'Gap'), cfg.thermalGapMm, (v) => conf({ thermalGapMm: v }, `G=${v}`), 'zone-gap', 0.05)}</React.Fragment>,
+            <React.Fragment key="tw">{len(word('Köprü eni', 'Spoke'), cfg.thermalSpokeWidthMm, (v) => conf({ thermalSpokeWidthMm: v }, `S=${v}`), 'zone-spoke', 0.1)}</React.Fragment>,
+            <React.Fragment key="tc">{pick(word('Köprü sayısı', 'Spokes'), String(cfg.thermalSpokeCount), [['4', '4'], ['2', '2']], (v) => conf({ thermalSpokeCount: v === '2' ? 2 : 4 }, `x${v}`))}</React.Fragment>,
+          ]
+        : []),
+      head('h-fill', word('Dolgu', 'Fill')),
+      <React.Fragment key="fs">{pick(word('Biçim', 'Style'), cfg.hatch ? 'hatch' : 'solid', [['solid', word('Dolu', 'Solid')], ['hatch', word('Izgara', 'Hatched')]], (v) => conf({ hatch: v === 'hatch' ? { lineMm: 0.5, gapMm: 0.5 } : undefined }, v), 'zone-fill')}</React.Fragment>,
+      ...(cfg.hatch
+        ? [
+            <React.Fragment key="hl">{len(word('Çizgi eni', 'Line'), cfg.hatch.lineMm, (v) => conf({ hatch: { ...cfg.hatch!, lineMm: v } }, `L=${v}`), 'zone-hatch-line', 0.1)}</React.Fragment>,
+            <React.Fragment key="hg">{len(word('Çizgi arası', 'Opening'), cfg.hatch.gapMm, (v) => conf({ hatch: { ...cfg.hatch!, gapMm: v } }, `G=${v}`), 'zone-hatch-gap', 0.1)}</React.Fragment>,
+          ]
+        : []),
+      <React.Fragment key="is">{pick(word('Bağlantısız ada', 'Islands'), cfg.islands ?? 'remove', [['remove', word('Sil', 'Remove')], ['keep', word('Bırak', 'Keep')], ['min-area', word('Küçükse sil', 'Remove small')]], (v) => conf({ islands: v as CopperPourConfig['islands'] }, v), 'zone-islands')}</React.Fragment>,
+      ...(cfg.islands === 'min-area'
+        ? [<Row key="ia" label={word('En az mm²', 'Min. mm²')}><input type="number" min={0} step={1} value={cfg.islandMinMm2 ?? 10} onKeyDown={(e) => e.stopPropagation()} onChange={(e) => conf({ islandMinMm2: Math.max(0, Number(e.target.value) || 0) }, `A=${e.target.value}`)} className={sel} /></Row>]
+        : []),
+      ...(z.polygonMm
+        ? [
+            <React.Fragment key="co">{pick(word('Köşeler', 'Corners'), cfg.corners ?? 'sharp', [['sharp', word('Keskin', 'Sharp')], ['chamfer', word('Pahlı', 'Chamfered')], ['fillet', word('Yuvarlak', 'Rounded')]], (v) => conf({ corners: v as CopperPourConfig['corners'] }, v), 'zone-corners')}</React.Fragment>,
+            ...(cfg.corners && cfg.corners !== 'sharp' ? [<React.Fragment key="cr">{len(word('Köşe ölçüsü', 'Corner size'), cfg.cornerMm ?? 1, (v) => conf({ cornerMm: v }, `R=${v}`), 'zone-corner-size', 0.1)}</React.Fragment>] : []),
+          ]
+        : []),
+      head('h-shape', word('Sınır', 'Outline')),
+      ...(z.polygonMm
+        ? [
+            <p key="i" className="text-[10px] leading-relaxed text-[var(--text-muted)]" data-testid="zone-shape">
+              {word(`${z.polygonMm.length} köşe${z.holesMm?.length ? `, ${z.holesMm.length} boşluk` : ''}. Kareler köşeyi, noktalar kenarı çeker. Noktaya çift tıklamak köşe ekler, kareye çift tıklamak siler.`, `${z.polygonMm.length} corners${z.holesMm?.length ? `, ${z.holesMm.length} openings` : ''}. Squares pull a corner, dots pull an edge. Double click a dot to add a corner, a square to remove it.`)}
+            </p>,
+            <button key="cut" type="button" data-testid="zone-cut" disabled={z.locked} onClick={onCutZone} className={action}>{word('İçinden alan çıkar', 'Cut an opening')}</button>,
+          ]
+        : [
+            <p key="i" className="text-[10px] text-[var(--text-muted)]">{word('Kartın tamamını kaplar.', 'Covers the whole board.')}</p>,
+            <button key="ol" type="button" data-testid="zone-outline" onClick={() => onOutlineZone(id)} className={action}>{word('Sınırını düzenlenebilir yap', 'Make the outline editable')}</button>,
+          ]),
+      check('zone-locked', word('Kilitli', 'Locked'), Boolean(z.locked), () => set({ locked: !z.locked }, 'lock')),
+      head('h-stitch', word('Via dikişi', 'Via stitching')),
+      <React.Fragment key="sp">{len(word('Adım', 'Pitch'), stitch.pitchMm, (v) => onStitchChange({ ...stitch, pitchMm: v }), 'stitch-pitch', 0.5)}</React.Fragment>,
+      <button key="sa" type="button" data-testid="stitch-add" onClick={() => onAddVias(one as PcbItemKey)} className={action}>{word('Bölgeye via ekle', 'Add vias to the zone')}</button>
     );
   } else if (kind === 'keepout') {
     const k = (pcb.keepoutZones ?? []).find((x) => x.uuid === id);
@@ -124,7 +206,10 @@ export const PropertiesPanel: React.FC<{
     const set = (patch: Partial<typeof k>, d: string) => onChange((b) => ({ ...b, keepoutZones: (b.keepoutZones ?? []).map((x) => (x.uuid === id ? { ...x, ...patch } : x)) }), d);
     body.push(
       <Row key="n" label={tr ? 'Ad' : 'Name'}><input type="text" value={k.reason ?? ''} onKeyDown={(e) => e.stopPropagation()} onChange={(e) => set({ reason: e.target.value }, 'KO')} className={sel} /></Row>,
-      <React.Fragment key="l">{pick(tr ? 'Katman' : 'Layer', k.layer, [['All', tr ? 'Tüm bakır' : 'All copper'], ...copper.map((c) => [c.id, c.id] as [string, string])], (v) => set({ layer: v as CopperLayer | 'All' }, v), 'prop-layer')}</React.Fragment>
+      <React.Fragment key="l">{pick(tr ? 'Katman' : 'Layer', k.layer, [['All', tr ? 'Tüm bakır' : 'All copper'], ...copper.map((c) => [c.id, c.id] as [string, string])], (v) => set({ layer: v as CopperLayer | 'All' }, v), 'prop-layer')}</React.Fragment>,
+      head('h-ban', tr ? 'Buraya girmesin' : 'Keep out'),
+      ...([['tracks', 'Yollar', 'Tracks'], ['vias', 'Vialar', 'Vias'], ['pour', 'Bakır dolgu', 'Copper pour']] as const).map(([key, a, b]) => check(`ban-${key}`, tr ? a : b, !k.allow?.[key], () => set({ allow: { ...k.allow, [key]: !k.allow?.[key] } }, key))),
+      check('keepout-locked', tr ? 'Kilitli' : 'Locked', Boolean(k.locked), () => set({ locked: !k.locked }, 'lock'))
     );
   } else if (kind === 'pad') {
     canDelete = false;
@@ -220,6 +305,27 @@ export const PropertiesPanel: React.FC<{
     const counts = new Map<string, number>();
     for (const k of selection) counts.set(keyKind(k), (counts.get(keyKind(k)) ?? 0) + 1);
     for (const [k, n] of counts) body.push(<Row key={k} label={NAMES[k]}><span className="font-mono">{n}</span></Row>);
+    // Tracks, vias and zones of the selection are changed together
+    const ids = (k: string) => new Set(selection.filter((q) => keyKind(q) === k).map(keyUuid));
+    const [tracks, vias, zones] = ['track', 'via', 'zone'].map(ids);
+    const common = <T,>(list: T[]): T | null => (list.length > 0 && list.every((v) => v === list[0]) ? list[0] : null);
+    if (tracks.size > 0) {
+      const list = pcb.tracks.filter((t) => tracks.has(t.uuid));
+      const all = (patch: Partial<(typeof list)[number]>, d: string) => onChange((b) => ({ ...b, tracks: b.tracks.map((t) => (tracks.has(t.uuid) ? { ...t, ...patch } : t)) }), d);
+      const layer = common(list.map((t) => t.layer));
+      body.push(
+        <React.Fragment key="mw">{len(tr ? 'Yol genişliği' : 'Track width', nmToMm(common(list.map((t) => t.widthNm)) ?? 0), (v) => v > 0 && all({ widthNm: mmToNm(v) }, `W=${v}`), 'prop-multi-width')}</React.Fragment>,
+        <React.Fragment key="ml">{pick(tr ? 'Yol katmanı' : 'Track layer', layer ?? '', [...(layer ? [] : ([['', tr ? 'Karışık' : 'Mixed']] as Array<[string, string]>)), ...copper.map((c) => [c.id, c.id] as [string, string])], (v) => v && all({ layer: v as CopperLayer }, v), 'prop-multi-layer')}</React.Fragment>
+      );
+    }
+    if (vias.size > 0) {
+      const list = pcb.vias.filter((v) => vias.has(v.uuid));
+      body.push(
+        <React.Fragment key="vd">{len(tr ? 'Via çapı' : 'Via diameter', nmToMm(common(list.map((v) => v.diameterNm)) ?? 0), (d) => d > 0 && onChange((b) => ({ ...b, vias: b.vias.map((v) => (vias.has(v.uuid) ? { ...v, diameterNm: mmToNm(Math.max(d, nmToMm(v.drillNm) + 0.05)) } : v)) }), `Ø${d}`), 'prop-multi-via')}</React.Fragment>
+      );
+    }
+    if (tracks.size + vias.size > 0) body.push(<button key="mc" type="button" data-testid="prop-class-size" onClick={onClassSizes} className={action}>{tr ? 'Ağ sınıfı ölçülerini uygula' : 'Use net class sizes'}</button>);
+    if (zones.size > 1) body.push(<button key="mz" type="button" data-testid="zone-merge" onClick={onMergeZones} className={action}>{tr ? 'Bölgeleri birleştir' : 'Merge zones'}</button>);
     const nudge = (dx: number, dy: number) => onChange((_, p) => moveItems(p, selection, dx, dy), `Δ ${dx}, ${dy}`);
     body.push(
       <React.Fragment key="dx">{len('ΔX', 0, (v) => nudge(v, 0), 'prop-dx')}</React.Fragment>,

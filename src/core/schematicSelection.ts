@@ -2,9 +2,10 @@
  * Selecting and editing groups of schematic items: box selection, connected moves, rotation,
  * deletion and copying. Everything is in sheet grid units.
  */
+import { pullPoint, tidyPath } from './polylineEdit';
 import { cloneComponentWithOffset } from './edaRules';
 import { DEFAULT_SHEET_ID, getComponentDef, getItemSheetId } from './library';
-import { getComponentPinWorldPos } from './math';
+import { extractNets, getComponentPinWorldPos } from './math';
 import type { ProjectGraph, SchematicAnnotation, SchematicComponent, SchematicPreferences, SchematicWire } from './types';
 
 export type SchItemKey = `comp:${string}` | `wire:${string}` | `ann:${string}`;
@@ -250,6 +251,21 @@ function stretchStart(points: GridPt[], np: GridPt): GridPt[] {
   return dedupe([np, horizontal ? { x: np.x, y: p1.y } : { x: p1.x, y: np.y }, ...rest]);
 }
 
+/** Grid point of a wire closest to `p` */
+function nearestOnWire(points: GridPt[], p: GridPt): GridPt {
+  let best = points[0];
+  for (const [i, q] of points.entries()) {
+    if (i === 0) continue;
+    const o = points[i - 1];
+    const steps = Math.max(1, Math.abs(q.x - o.x), Math.abs(q.y - o.y));
+    for (let s = 0; s <= steps; s++) {
+      const c = { x: o.x + ((q.x - o.x) * s) / steps, y: o.y + ((q.y - o.y) * s) / steps };
+      if (Number.isInteger(c.x) && Number.isInteger(c.y) && Math.hypot(c.x - p.x, c.y - p.y) < Math.hypot(best.x - p.x, best.y - p.y)) best = c;
+    }
+  }
+  return { x: best.x, y: best.y };
+}
+
 /**
  * Move a group. Wires that hang on a moved pin or on a moved wire stretch and stay connected, and
  * where the group touched something that stays, a short wire keeps the two joined.
@@ -392,17 +408,7 @@ export function moveSchItems(
     const host = [...changed.values()].find((c) => c.sheet === sheet && onWire(p, c.before));
     if (!host || onWire(p, host.after)) return a;
     if (onWire(shift(p), host.after)) return mapAnnotation(a, shift);
-    let best = host.after[0];
-    for (const [i, q] of host.after.entries()) {
-      if (i === 0) continue;
-      const o = host.after[i - 1];
-      const steps = Math.max(Math.abs(q.x - o.x), Math.abs(q.y - o.y));
-      for (let s = 0; s <= steps; s++) {
-        const c = { x: o.x + ((q.x - o.x) * s) / steps, y: o.y + ((q.y - o.y) * s) / steps };
-        if (Number.isInteger(c.x) && Number.isInteger(c.y) && Math.hypot(c.x - p.x, c.y - p.y) < Math.hypot(best.x - p.x, best.y - p.y)) best = c;
-      }
-    }
-    return { ...a, x: best.x, y: best.y };
+    return { ...a, ...nearestOnWire(host.after, p) };
   });
   return { components: moveComps(), wires: nextWires, annotations: nextAnnotations };
 }
@@ -478,4 +484,132 @@ export function duplicateSchItems<T extends SchItems>(
     },
     keys: made,
   };
+}
+
+// ── Pulling one wire into another shape ─────────────────────────────────────
+
+/** End-to-end pieces as one path; null when they do not meet */
+function chain(pieces: GridPt[][]): GridPt[] | null {
+  let path: GridPt[] | null = null;
+  for (const p of pieces) {
+    if (!path) path = [...p];
+    else if (same(path[path.length - 1], p[0])) path = [...path, ...p.slice(1)];
+    else if (same(path[path.length - 1], p[p.length - 1])) path = [...path, ...[...p].reverse().slice(1)];
+    else return null;
+  }
+  return path;
+}
+
+/**
+ * Slides one straight run of a wire sideways. Pins, branches and labels on it stay connected:
+ * branches stretch, and a run that ends on a pin gets a corner there.
+ */
+export function dragWireSegment(project: SchItems, uuid: string, index: number, dx: number, dy: number, tag = 'w'): SchItems {
+  const wire = project.wires.find((w) => w.uuid === uuid);
+  const [a, b] = [wire?.points[index], wire?.points[index + 1]];
+  if (!wire || !a || !b) return project;
+  if (a.y === b.y) dx = 0;
+  else if (a.x === b.x) dy = 0;
+  if (dx === 0 && dy === 0) return project;
+  const pre = wire.points.slice(0, index + 1);
+  const post = wire.points.slice(index + 1);
+  const [A, B] = [`${uuid}~a`, `${uuid}~b`];
+  const parts = [
+    ...(pre.length > 1 ? [{ ...wire, uuid: A, points: pre }] : []),
+    { ...wire, points: [a, b] },
+    ...(post.length > 1 ? [{ ...wire, uuid: B, points: post }] : []),
+  ];
+  const moved = moveSchItems({ ...project, wires: project.wires.flatMap((w) => (w.uuid === uuid ? parts : [w])) }, [`wire:${uuid}`], dx, dy, { tag });
+  const get = (id: string) => moved.wires.find((w) => w.uuid === id)?.points;
+  // Short wires that hold a pin at one end belong to this wire
+  const [na, nb] = [{ x: a.x + dx, y: a.y + dy }, { x: b.x + dx, y: b.y + dy }];
+  const used = new Set([A, B]);
+  const tail = (piece: string, from: GridPt, to: GridPt): GridPt[] | undefined => {
+    const own = get(piece);
+    if (own) return own;
+    const t = moved.wires.find((w) => w.uuid !== uuid && !project.wires.some((o) => o.uuid === w.uuid) && w.uuid !== A && w.uuid !== B && w.points.length > 1 && same(w.points[0], from) && same(w.points[w.points.length - 1], to));
+    if (t) used.add(t.uuid);
+    return t?.points;
+  };
+  const left = tail(A, a, na);
+  const right = tail(B, b, nb);
+  const whole = chain([...(left ? [left] : []), get(uuid)!, ...(right ? [same(right[0], nb) ? right : [...right].reverse()] : [])]);
+  if (!whole) return moved;
+  return {
+    ...moved,
+    wires: moved.wires.flatMap((w) => (w.uuid === uuid ? [{ ...w, points: tidy(whole) }] : used.has(w.uuid) ? [] : [w])),
+  };
+}
+
+/**
+ * Pulls a corner or an end of a wire. Other wires that end on a pulled corner come along;
+ * an end is taken off whatever it was connected to.
+ */
+export function dragWireCorner(project: SchItems, uuid: string, index: number, to: GridPt): SchItems {
+  const wire = project.wires.find((w) => w.uuid === uuid);
+  const at = wire?.points[index];
+  if (!wire || !at || same(at, to)) return project;
+  const sheet = getItemSheetId(wire, DEFAULT_SHEET_ID);
+  const inner = index > 0 && index < wire.points.length - 1;
+  // A corner on a pin is that pin's connection
+  if (inner && project.components.some((c) => getItemSheetId(c, DEFAULT_SHEET_ID) === sheet && pinsOf(c).some((q) => same(q, at)))) return project;
+  const wires = project.wires.map((w) => {
+    if (getItemSheetId(w, DEFAULT_SHEET_ID) !== sheet || w.points.length < 2) return w;
+    const i = w.uuid === uuid ? index : inner ? [0, w.points.length - 1].find((k) => same(w.points[k], at)) : undefined;
+    if (i === undefined) return w;
+    const rest = { ...project, wires: project.wires.filter((o) => o.uuid !== w.uuid) };
+    const held = (p: GridPt) => !same(p, at) && isConnectionPoint(rest, sheet, p);
+    // Pins and branches on the runs next to the corner keep their place
+    const spots = [
+      ...rest.components.filter((c) => getItemSheetId(c, DEFAULT_SHEET_ID) === sheet).flatMap(pinsOf),
+      ...rest.wires.filter((o) => getItemSheetId(o, DEFAULT_SHEET_ID) === sheet).flatMap((o) => o.points),
+    ];
+    const pts: GridPt[] = [];
+    let k = 0;
+    w.points.forEach((p, n) => {
+      if (n > 0) {
+        const o = w.points[n - 1];
+        const on = spots.filter((s) => onSegment(s, o, p) && !same(s, o) && !same(s, p));
+        on.sort((s, r) => Math.hypot(s.x - o.x, s.y - o.y) - Math.hypot(r.x - o.x, r.y - o.y));
+        pts.push(...on.filter((s, m) => m === 0 || !same(s, on[m - 1])));
+      }
+      if (n === i) k = pts.length;
+      pts.push(p);
+    });
+    return { ...w, points: tidyPath(pullPoint(pts, k, to, 'ortho', held)) };
+  });
+  // Labels stay on their wire
+  const carried = project.annotations?.map((q) => {
+    if (!isLabelAnnotation(q) || getItemSheetId(q, DEFAULT_SHEET_ID) !== sheet) return q;
+    if (inner && same(q, at)) return { ...q, x: to.x, y: to.y };
+    const n = project.wires.findIndex((w, m) => wires[m] !== w && onWire(q, w.points));
+    if (n < 0 || onWire(q, wires[n].points) || project.wires.some((w, m) => wires[m] === w && getItemSheetId(w, DEFAULT_SHEET_ID) === sheet && onWire(q, w.points))) return q;
+    return { ...q, ...nearestOnWire(wires[n].points, q) };
+  });
+  return { components: project.components, wires, annotations: carried };
+}
+
+/** Lines the selected symbols up; their wires stretch along */
+export function alignSchItems(project: SchItems, keys: Iterable<SchItemKey>, mode: 'left' | 'right' | 'top' | 'bottom' | 'spread-h' | 'spread-v'): SchItems {
+  const ids = idsOf([...keys], 'comp');
+  const list = project.components.filter((c) => ids.has(c.uuid));
+  if (list.length < 2) return project;
+  const across = mode === 'left' || mode === 'right' || mode === 'spread-h';
+  const pos = (c: SchematicComponent) => (across ? c.x : c.y);
+  const sorted = [...list].sort((a, b) => pos(a) - pos(b));
+  const [lo, hi] = [pos(sorted[0]), pos(sorted[sorted.length - 1])];
+  return sorted.reduce<SchItems>((p, c, i) => {
+    const want = mode === 'left' || mode === 'top' ? lo : mode === 'right' || mode === 'bottom' ? hi : Math.round(lo + ((hi - lo) * i) / (sorted.length - 1));
+    const d = want - pos(c);
+    return d === 0 ? p : moveSchItems(p, [`comp:${c.uuid}`], across ? d : 0, across ? 0 : d, { tag: `al${i}` });
+  }, project);
+}
+
+/** Names of nets that were separate before a change and are one afterwards */
+export function joinedNets(before: ProjectGraph, after: ProjectGraph): string[][] {
+  const was = new Map<string, string>();
+  for (const n of extractNets(before)) for (const p of n.pins) was.set(`${p.componentUuid}:${p.pinNumber}`, n.name);
+  return extractNets(after)
+    .map((n) => [...new Set(n.pins.map((p) => was.get(`${p.componentUuid}:${p.pinNumber}`)).filter((v): v is string => Boolean(v)))])
+    .filter((names) => names.length > 1);
 }

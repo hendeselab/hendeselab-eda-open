@@ -71,10 +71,56 @@ export function getEffectiveZones(project: ProjectGraph): PcbCopperZone[] {
     .map((e) => e.z);
 }
 
-function zoneOutline(zone: PcbCopperZone, model: PcbModel): PolyMm[] {
+/** Cuts or rounds the corners of an outline, never more than half of an edge */
+export function smoothCorners(poly: PolyMm, kind: 'sharp' | 'chamfer' | 'fillet' | undefined, sizeMm: number): PolyMm {
+  if (!kind || kind === 'sharp' || sizeMm <= 0 || poly.length < 3) return poly;
+  return poly.flatMap((c, i) => {
+    const [p, n] = [poly[(i + poly.length - 1) % poly.length], poly[(i + 1) % poly.length]];
+    const [lu, lv] = [Math.hypot(p.x - c.x, p.y - c.y), Math.hypot(n.x - c.x, n.y - c.y)];
+    if (lu < 1e-6 || lv < 1e-6) return [c];
+    const [u, v] = [{ x: (p.x - c.x) / lu, y: (p.y - c.y) / lu }, { x: (n.x - c.x) / lv, y: (n.y - c.y) / lv }];
+    const angle = Math.acos(Math.max(-1, Math.min(1, u.x * v.x + u.y * v.y)));
+    if (angle < 1e-3 || Math.PI - angle < 1e-3) return [c];
+    const cut = Math.min(kind === 'chamfer' ? sizeMm : sizeMm / Math.tan(angle / 2), lu / 2, lv / 2);
+    const [a, b] = [{ x: c.x + u.x * cut, y: c.y + u.y * cut }, { x: c.x + v.x * cut, y: c.y + v.y * cut }];
+    if (kind === 'chamfer') return [a, b];
+    // Arc that touches both edges
+    const r = cut * Math.tan(angle / 2);
+    const w = { x: u.x + v.x, y: u.y + v.y };
+    const k = r / Math.sin(angle / 2) / Math.hypot(w.x, w.y);
+    const m = { x: c.x + w.x * k, y: c.y + w.y * k };
+    const from = Math.atan2(a.y - m.y, a.x - m.x);
+    let sweep = Math.atan2(b.y - m.y, b.x - m.x) - from;
+    if (sweep > Math.PI) sweep -= 2 * Math.PI;
+    if (sweep < -Math.PI) sweep += 2 * Math.PI;
+    const steps = Math.max(3, Math.ceil(Math.abs(sweep) / (Math.PI / 24)));
+    return Array.from({ length: steps + 1 }, (_, s) => ({ x: m.x + r * Math.cos(from + (sweep * s) / steps), y: m.y + r * Math.sin(from + (sweep * s) / steps) }));
+  });
+}
+
+const toPoly = (points: Array<{ xMm: number; yMm: number }>): PolyMm => points.map((p) => ({ x: p.xMm, y: p.yMm }));
+
+function zoneOutline(zone: PcbCopperZone, model: PcbModel, config: CopperPourConfig): PolyMm[] {
   const board = unionPolys([model.outline]);
-  if (!zone.polygonMm || zone.polygonMm.length < 3) return board;
-  return intersectPolys(board, unionPolys([zone.polygonMm.map((p) => ({ x: p.xMm, y: p.yMm }))]));
+  let area = board;
+  if (zone.polygonMm && zone.polygonMm.length >= 3) {
+    area = intersectPolys(board, unionPolys([smoothCorners(toPoly(zone.polygonMm), config.corners, config.cornerMm ?? 1)]));
+  }
+  const holes = (zone.holesMm ?? []).filter((h) => h.length >= 3).map(toPoly);
+  return holes.length ? subtractPolys(area, unionPolys(holes)) : area;
+}
+
+/** Solid area turned into a grid of lines with a closed border around every edge */
+function hatchArea(area: PolyMm[], lineMm: number, gapMm: number): PolyMm[] {
+  if (area.length === 0) return area;
+  const box = polyBox(area.flat());
+  const step = lineMm + gapMm;
+  const lines: PolyMm[] = [];
+  // Lines sit on multiples of the step, so neighbouring zones share one grid
+  for (let x = Math.floor(box.minX / step) * step; x <= box.maxX; x += step) lines.push(rectPoly(x - lineMm / 2, box.minY, x + lineMm / 2, box.maxY));
+  for (let y = Math.floor(box.minY / step) * step; y <= box.maxY; y += step) lines.push(rectPoly(box.minX, y - lineMm / 2, box.maxX, y + lineMm / 2));
+  const inner = offsetPolys(area, -lineMm);
+  return subtractPolys(area, subtractPolys(inner, unionPolys(lines)));
 }
 
 export function fillCopperZones(project: ProjectGraph, prebuilt?: PcbModel): FilledZone[] {
@@ -106,13 +152,13 @@ export function fillCopperZones(project: ProjectGraph, prebuilt?: PcbModel): Fil
 
     // 1. Usable area: board/zone outline pulled back from every milled edge
     let area = intersectPolys(
-      zoneOutline(zone, model),
+      zoneOutline(zone, model, config),
       offsetPolys(unionPolys([model.outline]), -edgeClr)
     );
     const blocked: PolyMm[] = [];
     if (model.cutouts.length) blocked.push(...offsetPolys(unionPolys(model.cutouts), edgeClr));
     for (const kz of project.pcb.keepoutZones ?? []) {
-      if (kz.layer === 'All' || kz.layer === layer) {
+      if (!kz.allow?.pour && (kz.layer === 'All' || kz.layer === layer)) {
         blocked.push(keepoutPoly(kz));
       }
     }
@@ -158,9 +204,11 @@ export function fillCopperZones(project: ProjectGraph, prebuilt?: PcbModel): Fil
 
     area = subtractPolys(area, unionPolys([...forbidden, ...moats]));
     // 4. Minimum-width opening removes slivers no fab can etch
-    const half = POUR_MIN_THICKNESS_MM / 2;
+    const minThickness = Math.max(0.05, config.minThicknessMm ?? POUR_MIN_THICKNESS_MM);
+    const half = minThickness / 2;
     area = offsetPolys(offsetPolys(area, -half), half);
     area = simplifyRegion(area, 0.002);
+    if (config.hatch && config.hatch.gapMm > 0) area = hatchArea(area, Math.max(minThickness, config.hatch.lineMm), config.hatch.gapMm);
     let islands = toIslands(area);
 
     // 5. Thermal spokes: only those that reach surviving plane copper
@@ -170,7 +218,7 @@ export function fillCopperZones(project: ProjectGraph, prebuilt?: PcbModel): Fil
       const spokes: PolyMm[] = [];
       for (const pad of ownPads) {
         const sw = Math.min(spokeW, pad.w, pad.h);
-        const reach = config.thermalGapMm + POUR_MIN_THICKNESS_MM;
+        const reach = config.thermalGapMm + minThickness;
         const rx = pad.w / 2 + reach;
         const ry = pad.h / 2 + reach;
         const dirs: Array<[number, number]> =
@@ -237,7 +285,8 @@ export function fillCopperZones(project: ProjectGraph, prebuilt?: PcbModel): Fil
       const live = anchors.some(
         (a) => boxesNear(a.box, box) && itemPolys(a).some((p) => polyTouchesIsland(p, isl))
       );
-      (live ? kept : removed).push(isl);
+      const stays = live || config.islands === 'keep' || (config.islands === 'min-area' && isl.areaMm2 >= (config.islandMinMm2 ?? 10));
+      (stays ? kept : removed).push(isl);
     }
 
     filled.push({

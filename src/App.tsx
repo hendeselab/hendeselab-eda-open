@@ -147,7 +147,7 @@ import {
   type SchematicMenuActions,
 } from './components/SchematicMenuBar';
 import { SchematicDialogs } from './components/SchematicDialogs';
-import { PcbStudio } from './components/PcbStudio';
+import { type BoardTool, PcbStudio } from './components/PcbStudio';
 import { SimulationStudio } from './components/SimulationStudio';
 import { RfStudio } from './components/RfStudio';
 import { ManufacturingStudio } from './components/ManufacturingStudio';
@@ -1628,9 +1628,20 @@ export default function App() {
   );
 
   // KiCad-Style Schematic Menu Actions (all 8 menus wired to real operations)
+  const schSelection = useRef<SchItemKey[]>([]);
+  /** Selection for the clipboard; a lone part keeps its own path, which can also paste with the same name */
+  const copyKeys = () => {
+    const keys = schSelection.current;
+    return keys.length === 1 && keys[0].startsWith('comp:') ? [] : keys;
+  };
+  const [boardTool, setBoardTool] = useState<{ tool: BoardTool; seq: number } | null>(null);
   const menuActions: SchematicMenuActions = useMemo(
     () => ({
       onNewProject: () => setNewProjectOpen(true),
+      onBoardTool: (tool) => {
+        setActiveTab('pcb');
+        setBoardTool((q) => ({ tool, seq: (q?.seq ?? 0) + 1 }));
+      },
       onSaveProject: () => void files.save(project),
       onSaveProjectAs: () => void files.save(project, true),
       onExportProjectJson: () => handleDownloadText(projectFileName(project.name), serializeProject(project)),
@@ -1689,10 +1700,12 @@ export default function App() {
       onUndo: handleUndo,
       onRedo: handleRedo,
       onCut: () => {
-        if (schGroup.length > 0) {
-          setSchClipboard({ keys: schGroup, from: project });
-          deleteSchGroup();
-          notify(`${schGroup.length} öğe kesildi`);
+        const keys = copyKeys();
+        if (keys.length > 0) {
+          setSchClipboard({ keys, from: project });
+          handleEditSchematic((p) => deleteSchItems(p, keys), 'Seçim Silindi', `${keys.length} öğe`);
+          setSchGroup([]);
+          notify(`${keys.length} öğe kesildi`);
           return;
         }
         if (!selectedComponent) return;
@@ -1702,15 +1715,25 @@ export default function App() {
         notify(`Kesildi: ${selectedComponent.refdes}`);
       },
       onCopy: () => {
-        if (schGroup.length > 0) {
-          setSchClipboard({ keys: schGroup, from: project });
-          notify(`${schGroup.length} öğe kopyalandı`);
+        const keys = copyKeys();
+        if (keys.length > 0) {
+          setSchClipboard({ keys, from: project });
+          notify(`${keys.length} öğe kopyalandı`);
           return;
         }
         if (!selectedComponent) return;
         setSchClipboard(null);
         setClipboardComp(selectedComponent);
         notify(`Kopyalandı: ${selectedComponent.refdes}`);
+      },
+      onDuplicate: () => {
+        const keys = schSelection.current;
+        if (keys.length === 0) return;
+        const copy = duplicateSchItems(project, project, keys, getActiveSheet(project).id, 2, 2, Date.now().toString(36));
+        handleEditSchematic(() => copy.project, 'Çoğaltıldı', `${copy.keys.length} öğe`);
+        const only = copy.keys.length === 1 && copy.keys[0].startsWith('comp:') ? copy.keys[0].slice(5) : null;
+        setSelectedUuid(only);
+        setSchGroup(only ? [] : copy.keys);
       },
       onCopyAsText: () => {
         const txt = selectedComponent
@@ -1976,6 +1999,9 @@ export default function App() {
       } else if (ctrl && key === 'v' && activeTab === 'schematic') {
         e.preventDefault();
         menuActions.onPaste(e.shiftKey);
+      } else if (ctrl && key === 'd' && activeTab === 'schematic') {
+        e.preventDefault();
+        menuActions.onDuplicate();
       } else if (ctrl && key === 'a' && activeTab === 'schematic') {
         e.preventDefault();
         if (e.shiftKey) menuActions.onUnselectAll();
@@ -2601,6 +2627,7 @@ export default function App() {
 
           {isDenseCadEditor ? (
             <SchematicMenuBar
+              board={activeTab === 'pcb'}
               lang={lang}
               onChangeLanguage={setLang}
               openMenu={openMenu}
@@ -3330,6 +3357,22 @@ export default function App() {
             {activeTab === 'schematic' && (
               <SchematicStudio
                 propertiesSlot={propertiesSlot}
+                selectionRef={schSelection}
+                onNotify={notify}
+                onHighlightNet={setHighlightedNet}
+                onCommand={(cmd) =>
+                  ({
+                    'place-symbol': () => menuActions.onOpenDialog('place-symbol'),
+                    paste: () => menuActions.onPaste(),
+                    'select-all': menuActions.onSelectAll,
+                    rotate: () => selectedUuid && handleRotateComponent(selectedUuid),
+                    mirror: () => selectedUuid && handleMirrorComponent(selectedUuid),
+                    'cross-probe': menuActions.onCrossProbePcb,
+                    cut: menuActions.onCut,
+                    copy: menuActions.onCopy,
+                    duplicate: menuActions.onDuplicate,
+                  })[cmd]()
+                }
                 lang={lang}
                 project={project}
                 selectedUuid={selectedUuid}
@@ -3375,6 +3418,7 @@ export default function App() {
             )}
             {activeTab === 'pcb' && (
               <PcbStudio
+                toolRequest={boardTool}
                 lang={lang}
                 project={project}
                 selectedUuid={selectedUuid}

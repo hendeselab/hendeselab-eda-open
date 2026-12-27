@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import type { BoardTool } from './PcbStudio';
 import {
   Save,
   Copy,
@@ -105,6 +106,9 @@ export type SchematicDialogId =
 export interface SchematicMenuActions {
   // File
   onNewProject: () => void;
+  onDuplicate: () => void;
+  /** Starts a drawing tool on the board */
+  onBoardTool: (tool: BoardTool) => void;
   onSaveProject: () => void;
   onSaveProjectAs: () => void;
   onExportProjectJson: () => void;
@@ -168,6 +172,8 @@ export interface SchematicMenuActions {
 }
 
 interface SchematicMenuBarProps {
+  /** The board is on screen, so Place offers its tools */
+  board?: boolean;
   lang: Language;
   onChangeLanguage: (lang: Language) => void;
   openMenu: MenuId | null;
@@ -200,6 +206,7 @@ const MENU_IDS: MenuId[] = [
 ];
 
 export const SchematicMenuBar: React.FC<SchematicMenuBarProps> = ({
+  board,
   lang,
   onChangeLanguage,
   openMenu,
@@ -528,6 +535,13 @@ export const SchematicMenuBar: React.FC<SchematicMenuBarProps> = ({
                       onClick={() => actions.onPaste(false)}
                     />
                     <MenuItem
+                      icon={<Copy className="w-3.5 h-3.5" />}
+                      label={L('Çoğalt', 'Duplicate')}
+                      shortcut="Ctrl+D"
+                      testId="menu-edit-duplicate"
+                      onClick={actions.onDuplicate}
+                    />
+                    <MenuItem
                       icon={<ClipboardCheck className="w-3.5 h-3.5" />}
                       label={L('Özel Yapıştır (RefDes Koru)', 'Paste Special (Keep RefDes)')}
                       shortcut="Ctrl+Shift+V"
@@ -731,7 +745,27 @@ export const SchematicMenuBar: React.FC<SchematicMenuBarProps> = ({
                 )}
 
                 {/* 4. PLACE / YERLEŞTİR */}
-                {menuId === 'place' && (
+                {menuId === 'place' && board && (
+                  <>
+                    <MenuItem icon={<Spline className="w-3.5 h-3.5" />} label={L('Yol Çiz', 'Route Track')} shortcut="X" testId="menu-board-route" onClick={() => actions.onBoardTool('route')} />
+                    <MenuItem icon={<GitFork className="w-3.5 h-3.5" />} label={L('Diferansiyel Çift Çiz', 'Route Differential Pair')} shortcut="D" testId="menu-board-diff-route" onClick={() => actions.onBoardTool('diff-route')} />
+                    <MenuItem icon={<CircleDot className="w-3.5 h-3.5" />} label={L('Via', 'Via')} shortcut="V" testId="menu-board-via" onClick={() => actions.onBoardTool('via')} />
+                    <Divider />
+                    <MenuItem icon={<Pentagon className="w-3.5 h-3.5" />} label={L('Bakır Bölge (Poligon) Çiz', 'Draw Copper Zone (Polygon)')} testId="menu-board-draw-zone" onClick={() => actions.onBoardTool('draw-zone')} />
+                    <MenuItem icon={<SquareDashed className="w-3.5 h-3.5" />} label={L('Bölgeden Alan Çıkar', 'Cut Out of a Zone')} testId="menu-board-draw-cutout" onClick={() => actions.onBoardTool('draw-cutout')} />
+                    <MenuItem icon={<XCircle className="w-3.5 h-3.5" />} label={L('Yasak Bölge Çiz (Keepout)', 'Draw Rule Area (Keepout)')} testId="menu-board-draw-rulearea" onClick={() => actions.onBoardTool('draw-rulearea')} />
+                    <Divider />
+                    <MenuItem icon={<Minus className="w-3.5 h-3.5" />} label={L('Çizgi', 'Line')} testId="menu-board-draw-line" onClick={() => actions.onBoardTool('draw-line')} />
+                    <MenuItem icon={<Pentagon className="w-3.5 h-3.5" />} label={L('Poligon (Çizim)', 'Polygon (Drawing)')} testId="menu-board-draw-polygon" onClick={() => actions.onBoardTool('draw-polygon')} />
+                    <MenuItem icon={<Square className="w-3.5 h-3.5" />} label={L('Dikdörtgen', 'Rectangle')} testId="menu-board-draw-rect" onClick={() => actions.onBoardTool('draw-rect')} />
+                    <MenuItem icon={<Circle className="w-3.5 h-3.5" />} label={L('Daire', 'Circle')} testId="menu-board-draw-circle" onClick={() => actions.onBoardTool('draw-circle')} />
+                    <MenuItem icon={<Type className="w-3.5 h-3.5" />} label={L('Metin', 'Text')} testId="menu-board-draw-text" onClick={() => actions.onBoardTool('draw-text')} />
+                    <MenuItem icon={<Minus className="w-3.5 h-3.5" />} label={L('Ölçü', 'Dimension')} testId="menu-board-draw-dimension" onClick={() => actions.onBoardTool('draw-dimension')} />
+                    <Divider />
+                    <MenuItem icon={<Sliders className="w-3.5 h-3.5" />} label={L('Mesafe Ölç', 'Measure Distance')} testId="menu-board-measure" onClick={() => actions.onBoardTool('measure')} />
+                  </>
+                )}
+                {menuId === 'place' && !board && (
                   <>
                     <MenuItem
                       icon={<Cpu className="w-3.5 h-3.5" />}
