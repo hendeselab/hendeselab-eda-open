@@ -5,6 +5,8 @@
     "": {
       "name": "hendeselab-eda",
       "dependencies": {
+        "@fontsource-variable/jetbrains-mono": "^6.0.1",
+        "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
         "@google/genai": "^3.9.0",
         "@tailwindcss/vite": "^4.3.3",
         "@types/three": "^0.187.0",
@@ -86,6 +88,10 @@
     "@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.28.2", "", { "os": "win32", "cpu": "ia32" }, "sha512-YmJbfTlvU7Sdn9BB+4PRES4oB6pxgS37MAONj+hBr/cpXS1aBPKXxNnDbu+QCWPj0o9dgyxeq79g6c5P8KeuYA=="],
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
+
+    "@fontsource-variable/jetbrains-mono": ["@fontsource-variable/jetbrains-mono@6.0.1", "", {}, "sha512-pEUszzkFWBr/FrxImOcZTdfCiTFD1iZZzgQUfz78UpTJdCBpvJvixxseHjzBzlwPRW31JtKlJ8xT7jCurnUqOg=="],
+
+    "@fontsource-variable/plus-jakarta-sans": ["@fontsource-variable/plus-jakarta-sans@6.0.1", "", {}, "sha512-aDylK8dyqBBlWfWOppGKFknDvS74qmDEck9b1GhefMFNfVz8pqGgmIsun+QIKKiUgmBu2cPc25jK88GtdiZ0uQ=="],
 
     "@google/genai": ["@google/genai@3.9.0", "", { "dependencies": { "google-auth-library": "^10.3.0", "p-retry": "^4.6.2", "protobufjs": "^7.6.5", "ws": "^8.21.0" }, "peerDependencies": { "@modelcontextprotocol/sdk": "^1.25.2" }, "optionalPeers": ["@modelcontextprotocol/sdk"] }, "sha512-IJmV+iCOjuV41C96fj/liWrCoFNH0rb894MP05fHitAfTBOrGGlt3hNSW1wQiTDHwmBDN+XyQzd66eGzFtub2A=="],
 

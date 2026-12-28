@@ -17,9 +17,11 @@
     "test": "tsx --test src/core/edaEngine.test.ts",
     "cli": "tsx cli/hendeselab-cli.ts",
     "examples:route": "tsx cli/route-examples.ts",
-    "dist:win": "npx --yes cross-env ELECTRON_BUILD=true vite build && npm install --no-save --no-audit --no-fund electron@33 electron-builder@25 && npx --yes cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --win --config electron-builder.yml --publish never"
+    "dist:win": "node scripts/build-windows.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
     "@google/genai": "^3.9.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/three": "^0.187.0",

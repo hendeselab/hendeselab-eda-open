@@ -27,8 +27,8 @@ import {
 } from './geometry';
 import { type CopperPad, type PcbModel, buildPcbModel, itemPolys, netKey } from './pcbModel';
 import { keepoutPoly } from './boardGraphics';
-import { getProjectPourConfig, resolveEffectiveConstraints } from './services';
-import type { CopperLayer, CopperPourConfig, PcbCopperZone, ProjectGraph } from './types';
+import { DEFAULT_COPPER_POUR_CONFIG, getProjectPourConfig, resolveEffectiveConstraints } from './services';
+import type { CopperLayer, CopperPourConfig, PcbBoard, PcbCopperZone, ProjectGraph } from './types';
 
 /** Narrowest copper neck the pour may contain (acid-trap / sliver guard) */
 export const POUR_MIN_THICKNESS_MM = 0.2;
@@ -53,19 +53,25 @@ export interface FilledZone {
   areaMm2: number;
 }
 
+/** Zone that stands for the single board pour switched on in the toolbar */
+export const BOARD_POUR_ID = 'zone-board-pour';
+
+/** Turns the board pour switch into a zone like any other, so it can be selected, changed and deleted */
+export function withBoardPourAsZone(pcb: PcbBoard): PcbBoard {
+  if (!pcb.gndPourEnabled) return pcb;
+  return {
+    ...pcb,
+    gndPourEnabled: false,
+    zones: [
+      ...(pcb.zones ?? []).filter((z) => z.uuid !== BOARD_POUR_ID),
+      { uuid: BOARD_POUR_ID, name: 'Board pour', netName: pcb.pourConfig?.netName ?? DEFAULT_COPPER_POUR_CONFIG.netName ?? 'GND', layer: pcb.gndPourLayer ?? 'B.Cu', priority: 0 },
+    ],
+  };
+}
+
 /** Legacy single pour + user zones, normalised and ordered by priority (highest first) */
 export function getEffectiveZones(project: ProjectGraph): PcbCopperZone[] {
-  const zones: PcbCopperZone[] = [...(project.pcb.zones ?? [])];
-  if (project.pcb.gndPourEnabled) {
-    zones.push({
-      uuid: 'zone-board-pour',
-      name: 'Board pour',
-      netName: getProjectPourConfig(project).netName ?? 'GND',
-      layer: project.pcb.gndPourLayer ?? 'B.Cu',
-      priority: 0,
-    });
-  }
-  return zones
+  return [...(withBoardPourAsZone(project.pcb).zones ?? [])]
     .map((z, i) => ({ z, i }))
     .sort((a, b) => (b.z.priority ?? 0) - (a.z.priority ?? 0) || a.i - b.i)
     .map((e) => e.z);

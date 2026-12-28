@@ -20,14 +20,16 @@ An open-source application for designing electronic boards, from the schematic t
 
 ## Getting started
 
-You need [Node.js](https://nodejs.org) 22.12 or newer.
+**Windows:** download [HendeseLab-EDA-Setup.exe](../../releases/latest/download/HendeseLab-EDA-Setup.exe) and double-click it. That one file is all you need: no Node.js, no administrator rights, no internet connection. It is not code-signed, so SmartScreen may warn.
+
+**Browser, macOS, Linux or development:** you need [Node.js](https://nodejs.org) 22.12 or newer.
 
 ```bash
 npm install
 npm run dev      # http://localhost:3000
 ```
 
-**Windows installer:** open the [build workflow](../../actions/workflows/build-windows-exe.yml), choose the latest successful run and download the package under *Artifacts* (sign-in to GitHub needed). To build it yourself on Windows, run `npm run dist:win`. The files are not code-signed, so SmartScreen may warn.
+To build the installer yourself on Windows, run `npm run dist:win`.
 
 AI commands and the Mouser search are optional and need a key in `.env`; see `.env.example`. Everything else works without a key. More detail, in Turkish: [`KURULUM.md`](./KURULUM.md).
 

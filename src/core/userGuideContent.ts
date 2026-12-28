@@ -77,7 +77,7 @@ const GUIDE_TR: LocalizedUserGuide = {
         },
         {
           heading: 'Çoklu Proje Çalışma Grubu (.hldwrk)',
-          body: 'Sol proje gezgininde aynı anda birden fazla projeyi açık tutabilir, şematik sayfaları ve kartlar arasında veri kaybetmeden geçiş yapabilirsiniz. Açık projeler program kapanıp açıldığında da yerinde durur.',
+          body: 'Sol proje gezgininde aynı anda birden fazla projeyi açık tutabilir, şematik sayfaları ve kartlar arasında veri kaybetmeden geçiş yapabilirsiniz. Belge sekmeleri × ile, orta tuşla veya sağ tık menüsünden kapatılır; belge projede kalır ve Projeler panelinden yeniden açılır. Açık projeler program kapanıp açıldığında da yerinde durur.',
         },
         {
           heading: 'Yeni Proje, Kaydetme ve Kapatma',
@@ -168,6 +168,7 @@ const GUIDE_TR: LocalizedUserGuide = {
           heading: 'Bakır bölge (poligon) çizme ve düzenleme',
           body: 'Yerleştir > Bakır Bölge ya da sağ şeritteki bölge aracıyla dikdörtgen sürükleyin veya köşe köşe tıklayın. Bölge, seçili ağa bağlanır ve diğer bakırdan kurala göre uzak durur.',
           steps: [
+            'Bir bölgeyi seçmek için bakırına tıklayın (orada parça veya yol varsa önce o seçilir, Alt ile alttakine geçilir). Delete siler. Görünüm > Kurallar listesinden de seçilip silinir. Kenarından tutunca taşınır.',
             'Seçili bölgede kareler köşeyi, noktalar kenarı çeker. Noktaya çift tıklamak köşe ekler, kareye çift tıklamak siler.',
             'Özellikler panelinde ağ, katman, öncelik, boşluk, en ince bakır, pad bağlantısı, dolu veya ızgara dolgu, bağlantısız adalar ve köşe biçimi ayarlanır.',
             '"İçinden alan çıkar" bölgede boşluk açar, kenarından keser veya bölgeyi ikiye ayırır. Aynı ağdaki bölgeler sağ tıkla birleştirilir, başka katmana kopyalanır.',
@@ -464,6 +465,7 @@ const GUIDE_EN: LocalizedUserGuide = {
           heading: 'Drawing and editing copper zones (polygons)',
           body: 'Choose Place > Copper Zone or the zone tool on the right, then drag a rectangle or click the corners. The zone belongs to the chosen net and keeps its distance from other copper.',
           steps: [
+            'Click the copper of a zone to select it (a part or track there comes first, Alt steps to what lies below). Delete removes it. The list in Appearance > Rules selects and deletes too. Drag its border to move it.',
             'On a selected zone squares pull a corner and dots pull an edge. Double click a dot to add a corner, a square to remove it.',
             'The Properties panel sets net, layer, priority, clearance, minimum width, pad connection, solid or hatched fill, islands and corner shape.',
             '"Cut an opening" makes a hole, takes a bite out of the border or divides the zone. Zones of one net can be merged and copied to other layers by right click.',

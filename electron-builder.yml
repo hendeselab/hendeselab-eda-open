@@ -1,3 +1,5 @@
+# One file for the user: installation/HendeseLab-EDA-Setup.exe
+# It holds everything (Chromium, Node.js runtime, app, fonts). Nothing is downloaded while installing.
 appId: com.hendeselab.eda
 productName: HendeseLab EDA
 copyright: Copyright © 2026 HendeseLab EDA
@@ -10,24 +12,38 @@ files:
   - "!node_modules/**/*"
   - "!installation/**/*"
   - "!release/**/*"
+# Licences of the fonts inside the app
+extraResources:
+  - from: node_modules/@fontsource-variable/jetbrains-mono/LICENSE
+    to: licenses/JetBrains-Mono-OFL.txt
+  - from: node_modules/@fontsource-variable/plus-jakarta-sans/LICENSE
+    to: licenses/Plus-Jakarta-Sans-OFL.txt
+electronLanguages: [tr, en-US]
 npmRebuild: false
+# Without this the address of the source repository is written into the program
+publish: null
 forceCodeSigning: false
+afterPack: scripts/brand-exe.cjs
 win:
+  icon: build/icon.ico
+  # Icon and version are written by scripts/brand-exe.cjs
   signAndEditExecutable: false
   target:
     - target: nsis
       arch:
         - x64
-    - target: portable
-      arch:
-        - x64
-  artifactName: HendeseLab-EDA-${version}-${arch}-Setup.${ext}
 nsis:
-  oneClick: false
+  # The name has no version in it, so releases/latest/download/HendeseLab-EDA-Setup.exe never changes
+  artifactName: HendeseLab-EDA-Setup.${ext}
+  # Double-click, no questions, no administrator rights; the app opens when it is done
+  oneClick: true
   perMachine: false
-  allowToChangeInstallationDirectory: true
+  include: scripts/installer.nsh
+  packElevateHelper: false
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: HendeseLab EDA
-portable:
-  artifactName: HendeseLab-EDA-${version}-Portable-x64.${ext}
+  installerLanguages: [en_US, tr_TR]
+  # Projects are in Documents and stay; so do the settings
+  deleteAppDataOnUninstall: false
+  differentialPackage: false

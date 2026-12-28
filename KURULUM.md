@@ -1,28 +1,28 @@
 # HendeseLab EDA — Kurulum
 
-Üç yol var. Yalnızca kullanmak istiyorsanız **1. yolu** seçin.
+## 1. Windows'a kurma
 
-| Yol | Kime uygun | Gerekenler |
-|---|---|---|
-| 1. Hazır Windows kurulumu | Kullanıcı | Windows 10/11 (64 bit), GitHub hesabı |
-| 2. Tarayıcıda çalıştırma | Geliştirici, macOS / Linux | Git, Node.js 22.12+ |
-| 3. `.exe` dosyasını kendiniz derleme | Geliştirici | Windows 10/11, Git, Node.js 22.12+ |
+Tek dosya yeterlidir. Node.js, Git veya başka bir program kurmanız gerekmez; kurulum sırasında internetten bir şey indirilmez.
 
-## 1. Hazır Windows kurulumu
+1. **[HendeseLab-EDA-Setup.exe](../../releases/latest/download/HendeseLab-EDA-Setup.exe)** dosyasını indirin.
+2. Çift tıklayın. Kurulum soru sormadan tamamlanır ve uygulama açılır. Yönetici izni istemez.
 
-`main` dalı her güncellendiğinde GitHub kurulum dosyalarını kendisi derler.
+Masaüstünde ve Başlat menüsünde **HendeseLab EDA** kısayolu oluşur. Windows 10 veya 11 (64 bit) gerekir.
 
-1. GitHub'da oturum açın ve [Build Windows Desktop Installer](../../actions/workflows/build-windows-exe.yml) sayfasına gidin.
-2. En üstteki yeşil onay işaretli çalışmayı açın.
-3. Sayfanın altındaki **Artifacts** bölümünden `HendeseLab-EDA-Windows-x64-Installers` paketini indirin (yaklaşık 160 MB).
-4. Zip dosyasını bir klasöre çıkarın ve birini çalıştırın:
-   - `HendeseLab-EDA-1.0.0-x64-Setup.exe`: kurulum sihirbazı. Klasörü seçebilirsiniz; masaüstü ve Başlat menüsü kısayolu oluşturur.
-   - `HendeseLab-EDA-1.0.0-Portable-x64.exe`: kurulum gerektirmez, doğrudan açılır.
+- **Güncelleme:** Yeni `HendeseLab-EDA-Setup.exe` dosyasını çalıştırın, eskisinin üzerine kurulur.
+- **Kaldırma:** Windows Ayarlar → Uygulamalar → HendeseLab EDA → Kaldır. `Belgeler\HendeseLab EDA` klasöründeki projeleriniz silinmez.
+- **"Windows kişisel bilgisayarınızı korudu" uyarısı:** Dosya dijital imzalı olmadığı için çıkar. **Ek bilgi → Yine de çalıştır** seçeneğini kullanın. Bunu yalnızca bu sayfadaki bağlantıdan indirdiğiniz dosya için yapın.
 
-Bilmeniz gerekenler:
+Tasarım, ERC/DRC, simülasyon ve üretim çıktıları internetsiz çalışır. AI komutları, Mouser ve çevrimiçi tedarikçi araması sunucu gerektirir, bu sürümde çalışmaz; onlar için 2. bölüme bakın.
 
-- Paketler 30 gün saklanır. Süresi dolduysa 3. yoldaki gibi kendiniz derleyin veya depoyu çatallayıp (fork) kendi kopyanızda **Run workflow** ile derletin.
-- Dosyalar dijital imzalı değildir, bu yüzden Windows SmartScreen uyarı gösterebilir. Yalnızca bu deponun Actions sayfasından indirdiğiniz dosyada **Ek bilgi → Yine de çalıştır** seçeneğini kullanın.
+---
+
+Aşağıdaki bölümler kaynak kodla çalışmak isteyenler içindir.
+
+| Bölüm | Gerekenler |
+|---|---|
+| 2. Tarayıcıda çalıştırma (macOS ve Linux dahil) | Git, Node.js 22.12+ |
+| 3. Kurulum dosyasını kendiniz derleme | Windows 10/11, Git, Node.js 22.12+ |
 
 ## 2. Tarayıcıda çalıştırma
 
@@ -52,16 +52,18 @@ Tasarım, ERC/DRC, simülasyon ve üretim çıktıları anahtar olmadan çalış
 
 Bu iki özellik ve çevrimiçi tedarikçi araması sunucu gerektirir; Windows masaüstü sürümünde çalışmaz.
 
-## 3. `.exe` dosyasını kendiniz derleme
+## 3. Kurulum dosyasını kendiniz derleme
 
-Depoyu 2. yoldaki gibi Windows bilgisayarınıza indirin, sonra:
+Depoyu 2. bölümdeki gibi Windows bilgisayarınıza indirin, sonra:
 
 ```powershell
 npm install
 npm run dist:win
 ```
 
-Bunun yerine `installation\Kurulum_Exe_Olustur.bat` dosyasına çift tıklayabilirsiniz. Kurulum ve taşınabilir `.exe` dosyaları `installation` klasöründe oluşur.
+Sonuç tek dosyadır: `installation\HendeseLab-EDA-Setup.exe`. Node.js yalnızca derlemek için gerekir, bu dosyayı kuracak bilgisayarda gerekmez.
+
+`main` dalı her güncellendiğinde GitHub aynı dosyayı derleyip Windows'ta kurarak dener. Yayınlanmamış son halini, GitHub'da oturum açıp Actions sayfasındaki çalışmanın **Artifacts** bölümünden indirebilirsiniz (30 gün saklanır).
 
 ## Kurulumu deneme
 
@@ -80,7 +82,7 @@ npm run cli -- validate preset:usb485
 
 **Önce projelerinizi yedekleyin.** Projeleriniz kayıt klasöründeki `.hleda.json` dosyalarıdır (Windows uygulamasında `Belgeler/HendeseLab EDA`). Güncellemeden önce açık projeleri `Ctrl+S` ile kaydedin ve bu klasörü kopyalayın. Kaydedilmemiş projeler yalnızca tarayıcının veya uygulamanın yerel deposunda durur; tarayıcı verileri silinirse kaybolur.
 
-- Windows kurulumu: 1. yoldaki yeni `Setup.exe` dosyasını çalıştırın.
+- Windows kurulumu: yeni `HendeseLab-EDA-Setup.exe` dosyasını çalıştırın.
 - Kaynak kod:
 
   ```bash
@@ -100,4 +102,5 @@ Bu sürümde bazı parçaların pin ve pad bilgileri düzeltildi. Eski projeleri
 | `node` veya `npm` bulunamadı | Node.js 22.12+ kurun, terminali kapatıp yeniden açın. |
 | `EADDRINUSE` / 3000 numaralı kapı dolu | `.env` dosyasına `PORT=3001` yazın ve <http://localhost:3001> adresini açın. |
 | PowerShell `npm.ps1` çalıştırılamıyor diyor | Komutları Komut İstemi'nde (`cmd`) çalıştırın veya `npm` yerine `npm.cmd` yazın. |
-| Actions sayfasında paket görünmüyor | GitHub'da oturum açın; süresi dolduysa 3. yoldaki gibi kendiniz derleyin. |
+| Kurulum açılmıyor, Windows 11 "Akıllı Uygulama Denetimi" engelliyor | Denetim imzasız uygulamaları tümüyle engeller. Tarayıcı sürümünü kullanın (2. bölüm). |
+| Kurulum "uygulama çalışıyor" diyor | Açık HendeseLab EDA pencerelerini kapatıp yeniden deneyin. |

@@ -40,8 +40,8 @@ HendeseLab EDA is a **local-first, deterministic, desktop-grade EDA workstation*
 │   ├── projectFiles.cjs         # Save folder and file access, limited to that folder and picked files
 │   └── preload.cjs              # Sandboxed contextBridge (`window.hendeseDesktop`)
 ├── .github/workflows/
-│   └── build-windows-exe.yml    # Automated Windows x64 NSIS + Portable .exe CI/Release pipeline
-├── electron-builder.yml         # Windows NSIS installer & Portable .exe packaging spec
+│   └── build-windows-exe.yml    # Builds the single Windows installer, tests it, publishes it on v* tags
+├── electron-builder.yml         # Settings of the single Windows installer
 ├── vite.config.ts               # Vite config (`base: './'` when ELECTRON_BUILD=true)
 ├── package.json                 # Scripts (`dev`, `build`, `lint`, `test`, `dist:win`)
 ├── ARCHITECTURE.md              # This multi-AI engineering blueprint
@@ -155,7 +155,7 @@ ProjectGraph
 - **Web Preview Mode:** `vite.config.ts` serves with `base: '/'` on port `3000`.
 - **Electron Desktop Mode:** Setting `ELECTRON_BUILD=true` builds with `base: './'` so `electron/main.cjs` loads `dist/index.html` cleanly over `file://` without broken asset paths.
 - **Security Hardening:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` in `electron/main.cjs`.
-- **Automated Windows `.exe` Pipeline:** `.github/workflows/build-windows-exe.yml` runs on `windows-latest` on every push to `main` or `v*` tag: executes `npm test`, `npm run lint`, `ELECTRON_BUILD=true npm run build`, and `electron-builder --win` to emit both NSIS installer `.exe` and Portable `.exe` artifacts.
+- **Windows installer:** `.github/workflows/build-windows-exe.yml` runs on `windows-latest` on every push to `main` and on `v*` tags. `npm run dist:win` emits one file, `installation/HendeseLab-EDA-Setup.exe`, which holds everything the app needs. `scripts/test-installer.mjs` then installs it without Node.js or internet in reach, starts it, saves a project, installs over it and removes it. A `v*` tag publishes the file on the Releases page.
 
 ---
 

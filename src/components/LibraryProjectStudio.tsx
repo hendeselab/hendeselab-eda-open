@@ -1000,9 +1000,6 @@ export const LibraryProjectStudio: React.FC<LibraryProjectStudioProps> = ({
                 <FileText className="w-3.5 h-3.5" />
                 ARCHITECTURE.md {L('İndir', 'Download')}
               </button>
-              <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                {L('Kurulum .exe klasörü', 'Windows .exe folder')}: installation/ · npm run dist:win
-              </span>
             </div>
           </div>
         </section>

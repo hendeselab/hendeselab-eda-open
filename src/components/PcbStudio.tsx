@@ -88,10 +88,10 @@ import {
   splitTrackAtPoint,
   type AlignMode,
 } from '../core/pcbCadTools';
-import { islandToSvgPath } from '../core/copperPour';
+import { getEffectiveZones, islandToSvgPath, withBoardPourAsZone } from '../core/copperPour';
 import { nearestSegment, pullPoint, pullSegment, tidyPath } from '../core/polylineEdit';
 import { type TrackGrip, addTrackCorner, cleanTracks, dragTrackCorner, dragTrackSegment, dragVia, gripAt, legsOf, removeTrackCorner } from '../core/trackEditing';
-import { type AreaKind, addAreaCorner, areaFromGraphic, areaRings, closedOutline, cutZone, dragAreaCorner, dragAreaEdge, mergeZones, nextPriority, removeAreaCorner, removeOpening } from '../core/zoneEditing';
+import { type AreaKind, addAreaCorner, addZone, areaFromGraphic, areaRings, closedOutline, cutZone, dragAreaCorner, dragAreaEdge, mergeZones, removeAreaCorner, removeOpening } from '../core/zoneEditing';
 import { fenceTrack, stitchZone, trackWidthFor, viaSizeFor } from '../core/viaStitching';
 import { ContextMenu, type ContextItem } from './ContextMenu';
 import { findRouteConflict } from '../core/liveDrc';
@@ -115,6 +115,7 @@ import {
   type PickContext,
   areaBox,
   deleteItems,
+  pourAt,
   dragGraphicHandle,
   duplicateItems,
   itemKey,
@@ -589,7 +590,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
       ...pcb.tracks.map((t) => itemKey('track', t.uuid)),
       ...pcb.vias.map((v) => itemKey('via', v.uuid)),
       ...getBoardGraphics(pcb).map((g) => itemKey('gfx', g.uuid)),
-      ...(pcb.zones ?? []).map((z) => itemKey('zone', z.uuid)),
+      ...getEffectiveZones(project).map((z) => itemKey('zone', z.uuid)),
       ...(pcb.keepoutZones ?? []).map((k) => itemKey('keepout', k.uuid)),
     ]);
     const kept = rawSel.filter((k) => have.has(k) || keyKind(k) === 'pad');
@@ -836,6 +837,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
   }, [analysis, moving, padTargets]);
   const unroutedCount = ratsnest.filter((r) => !r.routed).length;
   const drcErrorCount = drcIssues.filter((i) => i.severity === 'error' && !i.waived).length;
+  const drcWarningCount = drcIssues.filter((i) => i.severity === 'warning' && !i.waived).length;
   const selectedFootprint = useMemo(
     () => project.pcb.footprints.find((f) => f.uuid === selectedUuid) ?? null,
     [project.pcb.footprints, selectedUuid]
@@ -1052,6 +1054,9 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
   const tr = lang === 'tr';
   const pxPerMm = PX_PER_MM * zoom;
 
+  /** The board with its single ground pour as an ordinary zone */
+  const zonedPcb = useMemo(() => withBoardPourAsZone(project.pcb), [project.pcb]);
+
   // ── Editing the selection ────────────────────────────────────────────────
   const pickContext = useMemo<PickContext>(
     () => ({
@@ -1121,7 +1126,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
         setRulerEnd(null);
       }
       if (next === 'draw-cutout') {
-        const z = project.pcb.zones?.find((q) => sel.includes(itemKey('zone', q.uuid)));
+        const z = zonedPcb.zones?.find((q) => sel.includes(itemKey('zone', q.uuid)));
         cutTarget.current = z?.uuid ?? null;
         if (z) setActiveLayer(z.layer);
         else setActiveLayer(copperRef.current);
@@ -1133,7 +1138,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
       }
       if (next !== 'select') select([]);
     },
-    [activeLayerId, lastArtLayer, pickLayer, project.pcb.zones, sel, select, setActiveLayer]
+    [activeLayerId, lastArtLayer, pickLayer, sel, select, setActiveLayer, zonedPcb]
   );
   useEffect(() => {
     if (toolRequest) chooseTool(toolRequest.tool);
@@ -1300,9 +1305,8 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     const mm = pts.map((q) => ({ xMm: q.x, yMm: q.y }));
     if (tl === 'draw-zone') {
       if (pts.length < 3) return;
-      const priority = nextPriority(project.pcb);
       onUpdatePcbBoard(
-        (pcb) => ({ ...pcb, zones: [...(pcb.zones ?? []), { uuid, netName: zoneDraft.net, layer: activeLayer, polygonMm: mm, priority }] }),
+        (pcb) => addZone(withBoardPourAsZone(pcb), { uuid, netName: zoneDraft.net, layer: activeLayer, polygonMm: mm }),
         'Bakır Bölge Çizildi',
         `${zoneDraft.net} · ${activeLayer}`
       );
@@ -1313,10 +1317,10 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     if (tl === 'draw-cutout') {
       if (pts.length < 3) return;
       // The chosen zone, else the uppermost one on this layer; a board-wide zone gets its outline first
-      const list = [...(project.pcb.zones ?? [])].filter((z) => z.layer === activeLayer).sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+      const list = [...(zonedPcb.zones ?? [])].filter((z) => z.layer === activeLayer).sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
       const board = getBoardOutlineMm(project).map((q) => ({ xMm: q.x, yMm: q.y }));
       const cut = (uuid: string) => {
-        const base = { ...project.pcb, zones: project.pcb.zones?.map((z) => (z.uuid === uuid && !z.polygonMm ? { ...z, polygonMm: board } : z)) };
+        const base = { ...zonedPcb, zones: zonedPcb.zones?.map((z) => (z.uuid === uuid && !z.polygonMm ? { ...z, polygonMm: board } : z)) };
         const done = cutZone(base, uuid, pts);
         return done === base ? null : done;
       };
@@ -1498,14 +1502,15 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     const [kind, id] = [keyKind(k), keyUuid(k)];
     if (kind === 'fp') return Boolean(project.pcb.footprints.find((f) => f.uuid === id)?.locked);
     if (kind === 'gfx') return Boolean(getBoardGraphics(project.pcb).find((g) => g.uuid === id)?.locked);
-    if (kind === 'zone') return Boolean(project.pcb.zones?.find((z) => z.uuid === id)?.locked);
+    if (kind === 'zone') return Boolean(zonedPcb.zones?.find((z) => z.uuid === id)?.locked);
     if (kind === 'keepout') return Boolean(project.pcb.keepoutZones?.find((z) => z.uuid === id)?.locked);
     return null;
   };
   const toggleLock = () => {
     const [fps, gfx, zones, keepouts] = (['fp', 'gfx', 'zone', 'keepout'] as const).map((k) => uuidsOf(sel, k));
     const lock = sel.some((k) => isLocked(k) === false);
-    onUpdatePcbBoard?.((pcb) => {
+    onUpdatePcbBoard?.((board) => {
+      const pcb = zones.size ? withBoardPourAsZone(board) : board;
       const next = {
         ...pcb,
         footprints: pcb.footprints.map((f) => (fps.has(f.uuid) ? { ...f, locked: lock } : f)),
@@ -1518,7 +1523,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
   const selectNets = () => {
     const nets = [...uuidsOf(sel, 'track')].map((u) => project.pcb.tracks.find((x) => x.uuid === u)?.netName)
       .concat([...uuidsOf(sel, 'via')].map((u) => project.pcb.vias.find((x) => x.uuid === u)?.netName))
-      .concat([...uuidsOf(sel, 'zone')].map((u) => project.pcb.zones?.find((x) => x.uuid === u)?.netName));
+      .concat([...uuidsOf(sel, 'zone')].map((u) => zonedPcb.zones?.find((x) => x.uuid === u)?.netName));
     const names = [...new Set(nets.filter((n): n is string => Boolean(n)))];
     if (names.length > 0) select(names.flatMap((n) => netItems(project.pcb, n)));
   };
@@ -1555,10 +1560,10 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     onNotify?.(tr ? `${res.vias.length} via eklendi, ${res.skipped} yer kurallara uymadığı için boş bırakıldı` : `${res.vias.length} vias added, ${res.skipped} places skipped by the rules`);
   };
   const copyZoneTo = (uuid: string, layer: CopperLayer) => {
-    const z = project.pcb.zones?.find((q) => q.uuid === uuid);
+    const z = zonedPcb.zones?.find((q) => q.uuid === uuid);
     if (!z) return;
     const id = `zone-${Date.now().toString(36)}`;
-    edit({ ...project.pcb, zones: [...(project.pcb.zones ?? []), { ...z, uuid: id, layer, locked: false }] }, 'Bölge Katmana Kopyalandı', `${z.netName} · ${layer}`);
+    edit({ ...zonedPcb, zones: [...(zonedPcb.zones ?? []), { ...z, uuid: id, layer, locked: false }] }, 'Bölge Katmana Kopyalandı', `${z.netName} · ${layer}`);
     select([itemKey('zone', id)]);
   };
   const mergeSelected = () => {
@@ -1571,7 +1576,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
   };
   /** Gives a board-wide zone an outline of its own */
   const outlineZone = (uuid: string) =>
-    edit({ ...project.pcb, zones: project.pcb.zones?.map((z) => (z.uuid === uuid ? { ...z, polygonMm: getBoardOutlineMm(project).map((q) => ({ xMm: q.x, yMm: q.y })) } : z)) }, 'Bölge Sınırı Açıldı', 'Kart konturu');
+    edit({ ...zonedPcb, zones: zonedPcb.zones?.map((z) => (z.uuid === uuid ? { ...z, polygonMm: getBoardOutlineMm(project).map((q) => ({ xMm: q.x, yMm: q.y })) } : z)) }, 'Bölge Sınırı Açıldı', 'Kart konturu');
 
   const menuItems = (at: PtMm, hit: PcbItemKey | null): { title?: string; items: ContextItem[] } => {
     const L = (a: string, b: string) => (tr ? a : b);
@@ -1585,7 +1590,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
         items: [
           { id: 'route', label: L('Yol çiz', 'Route track'), shortcut: 'X', onClick: () => chooseTool('route') },
           { id: 'zone', label: L('Bakır bölge çiz', 'Draw copper zone'), onClick: () => chooseTool('draw-zone') },
-          { id: 'cutout', label: L('Bölgeden alan çıkar', 'Cut out of a zone'), disabled: !project.pcb.zones?.some((z) => z.polygonMm), onClick: () => chooseTool('draw-cutout') },
+          { id: 'cutout', label: L('Bölgeden alan çıkar', 'Cut out of a zone'), disabled: !zonedPcb.zones?.length, onClick: () => chooseTool('draw-cutout') },
           { id: 'rulearea', label: L('Yasak bölge çiz', 'Draw rule area'), onClick: () => chooseTool('draw-rulearea') },
           null,
           { id: 'paste', label: L('Yapıştır', 'Paste'), shortcut: 'Ctrl+V', disabled: !pcbClipboard, onClick: () => pasteFrom(pcbClipboard, 'Yapıştırıldı') },
@@ -1636,7 +1641,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
         );
       }
       if (kind === 'zone') {
-        const z = project.pcb.zones?.find((q) => q.uuid === id);
+        const z = zonedPcb.zones?.find((q) => q.uuid === id);
         items.push(
           ...(z?.polygonMm
             ? [{ id: 'cutout', label: L('İçinden alan çıkar', 'Cut an opening'), disabled: Boolean(lock), onClick: () => chooseTool('draw-cutout') }]
@@ -1979,7 +1984,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
         return;
       }
       case 'delete-track': {
-        const hit = pickAt(project, raw, tol, pickContext).find((k) => keyKind(k) !== 'pad');
+        const hit = deletableAt(raw);
         if (hit) deleteKeys([hit]);
         return;
       }
@@ -1992,14 +1997,16 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
       press.current = { mode: 'handle', handle: grab, ...at0, base: project, moved: false };
       return;
     }
-    const hits = pickAt(project, raw, tol, pickContext);
+    const things = pickAt(project, raw, tol, pickContext);
+    const hits = [...new Set([...things, ...pourAt(analysis.zones, raw, pickContext)])];
     // Alt steps through items lying on top of each other
     const cur = hits.findIndex((k) => sel.includes(k));
-    const hit = e.altKey && hits.length > 0 ? hits[(cur + 1) % hits.length] : (hits.find((k) => sel.includes(k)) ?? hits[0] ?? null);
+    const hit = e.altKey && hits.length > 0 ? hits[(cur + 1) % hits.length] : (things.find((k) => sel.includes(k)) ?? hits[0] ?? null);
     const add = e.shiftKey;
     const remove = e.ctrlKey || e.metaKey;
     const already = hit !== null && sel.includes(hit);
-    const movable = hit !== null && !add && !remove && keyKind(hit) !== 'pad';
+    // A zone is moved by its border; pressing on its copper selects it and a drag still draws a box
+    const movable = hit !== null && !add && !remove && keyKind(hit) !== 'pad' && things.includes(hit);
     if (hit && movable && sel.length <= (already ? 1 : Infinity) && (keyKind(hit) === 'track' || keyKind(hit) === 'via')) {
       // One track or via is pulled into shape instead of being moved off its place
       if (!already) select([hit]);
@@ -2044,10 +2051,10 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
   const pickedNet = useMemo(() => {
     if (sel.length !== 1) return null;
     const id = keyUuid(sel[0]);
-    const list = { track: project.pcb.tracks, via: project.pcb.vias, zone: project.pcb.zones ?? [] }[keyKind(sel[0]) as 'track' | 'via' | 'zone'];
+    const list = { track: project.pcb.tracks, via: project.pcb.vias, zone: zonedPcb.zones ?? [] }[keyKind(sel[0]) as 'track' | 'via' | 'zone'];
     if (list) return (list as Array<{ uuid: string; netName: string }>).find((q) => q.uuid === id)?.netName || null;
     return keyKind(sel[0]) === 'pad' ? (padTargets.find((q) => `${q.fpUuid}:${q.pinNumber}:${q.index}` === id)?.netName ?? null) : null;
-  }, [padTargets, project.pcb, sel]);
+  }, [padTargets, project.pcb, sel, zonedPcb]);
   useEffect(() => {
     onPickNet(pickedNet);
     return () => onPickNet(null);
@@ -2076,6 +2083,10 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     }
   };
 
+  /** What the eraser would take; poured copper only when nothing else is near */
+  const deletableAt = (raw: PtMm): PcbItemKey | undefined =>
+    [...pickAt(project, raw, 5 / pxPerMm, pickContext), ...pourAt(analysis.zones, raw, pickContext)].find((k) => keyKind(k) !== 'pad' && !isLocked(k));
+
   /** Net of the copper under the pointer */
   const netUnder = (raw: { x: number; y: number }): { name: string; what: string } | null => {
     for (const k of pickAt(project, raw, 3 / pxPerMm, pickContext)) {
@@ -2092,7 +2103,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
         case 'via':
           return { name: project.pcb.vias.find((q) => q.uuid === id)?.netName || '—', what: 'Via' };
         case 'zone': {
-          const z = project.pcb.zones?.find((q) => q.uuid === id);
+          const z = zonedPcb.zones?.find((q) => q.uuid === id);
           return z ? { name: z.netName, what: `${tr ? 'Bölge' : 'Zone'} · ${z.layer}` } : null;
         }
       }
@@ -2145,7 +2156,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
         if (net && r) setHoverNet({ ...net, x: cx - r.left, y: cy - r.top });
       }, 180);
       if (tool === 'delete-track') {
-        const hit = pickAt(project, raw, 5 / pxPerMm, pickContext).find((k) => keyKind(k) !== 'pad');
+        const hit = deletableAt(raw);
         setHoveredTrackUuid(hit ? keyUuid(hit) : null);
       } else if (hoveredTrackUuid) setHoveredTrackUuid(null);
       return;
@@ -2276,7 +2287,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
     }
     const at = clientToRaw(e.clientX, e.clientY);
     const hits = pickAt(project, at, 5 / pxPerMm, pickContext);
-    const hit = hits.find((k) => sel.includes(k)) ?? hits.find((k) => keyKind(k) !== 'pad') ?? null;
+    const hit = hits.find((k) => sel.includes(k)) ?? hits.find((k) => keyKind(k) !== 'pad') ?? pourAt(analysis.zones, at, pickContext)[0] ?? null;
     if (hit && !sel.includes(hit)) select([hit]);
     if (!hit) select([]);
     setMenu({ x: e.clientX, y: e.clientY, at, hit });
@@ -3241,8 +3252,13 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
               {singleLayerMode ? ` [${t(lang, 'pcb.singleLayerShort')}]` : ''}
             </span>
             <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
-            {drcErrorCount === 0 ? (
-              <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
+            {drcErrorCount === 0 && drcWarningCount > 0 ? (
+              <span data-testid="pcb-drc-badge" className="inline-flex items-center gap-1 text-amber-500 font-medium">
+                <AlertTriangle className="w-3.5 h-3.5" />
+                DRC: {drcWarningCount} {tr ? 'uyarı' : drcWarningCount === 1 ? 'warning' : 'warnings'}
+              </span>
+            ) : drcErrorCount === 0 ? (
+              <span data-testid="pcb-drc-badge" className="inline-flex items-center gap-1 text-emerald-400 font-medium">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 {t(lang, 'pcb.drcPass')}
               </span>
@@ -3312,8 +3328,8 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
               <Eraser className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {lang !== 'tr'
-                  ? 'Delete Track Mode (E): Click any single track or via to remove only that segment'
-                  : 'Tekli Yol Silme Modu (E): Yalnızca tıkladığınız bakır yol veya via silinir (Esc: Çık)'}
+                  ? 'Eraser (E): Click a track, via, drawing or copper zone to delete it (Esc: leave)'
+                  : 'Silgi (E): Tıkladığınız yol, via, çizim veya bakır bölge silinir (Esc: Çık)'}
               </span>
             </div>
           )}
@@ -3562,20 +3578,25 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
                     layerVis[layer]
                       ? analysis.zones
                           .filter((z) => z.layer === layer)
-                          .map((z) => (
+                          .map((z) => {
+                            const picked = selIds.has(z.zone.uuid);
+                            const doomed = hoveredTrackUuid === z.zone.uuid;
+                            return (
                             <path
                               key={z.zone.uuid}
                               data-testid={`pcb-zone-${z.zone.uuid}`}
+                              data-selected={picked || undefined}
                               d={z.islands.map((isl) => islandToSvgPath(isl, PX_PER_MM)).join('')}
                               fillRule="evenodd"
-                              fill={view.zoneOutlines ? 'none' : COPPER_LAYER_COLORS[layer]}
-                              fillOpacity={view.opacity.zones * (layer === activeLayer ? 1 : 0.34)}
-                              stroke={COPPER_LAYER_COLORS[layer]}
-                              strokeOpacity={view.zoneOutlines ? 0.95 : 0.55}
-                              strokeWidth={view.zoneOutlines ? 1.2 * px : 0.5}
+                              fill={view.zoneOutlines ? 'none' : doomed ? '#F43F5E' : COPPER_LAYER_COLORS[layer]}
+                              fillOpacity={picked ? Math.min(1, view.opacity.zones + 0.25) : view.opacity.zones * (layer === activeLayer ? 1 : 0.34)}
+                              stroke={doomed ? '#F43F5E' : picked ? '#FFFFFF' : COPPER_LAYER_COLORS[layer]}
+                              strokeOpacity={picked || doomed || view.zoneOutlines ? 0.95 : 0.55}
+                              strokeWidth={picked || doomed ? 1.6 * px : view.zoneOutlines ? 1.2 * px : 0.5}
                               opacity={singleLayerMode && layer !== activeLayer ? inactiveOpacity : 1}
                             />
-                          ))
+                            );
+                          })
                       : []
                   )}
                 </g>
@@ -5031,23 +5052,29 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
                   </div>
                   {analysis.zones.map((z) => (
                     <div key={z.zone.uuid} className="flex items-center justify-between gap-1 font-mono text-[10px]">
-                      <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)] truncate">
+                      <button
+                        type="button"
+                        data-testid={`zone-row-${z.zone.uuid}`}
+                        aria-pressed={selIds.has(z.zone.uuid)}
+                        title={lang !== 'tr' ? 'Select on the board' : 'Kart üzerinde seç'}
+                        onClick={() => {
+                          if (tool !== 'select') chooseTool('select');
+                          setActiveLayer(z.layer);
+                          select([itemKey('zone', z.zone.uuid)]);
+                        }}
+                        className={`inline-flex items-center gap-1.5 truncate text-left hover:text-[#20B1C8] ${selIds.has(z.zone.uuid) ? 'text-[#20B1C8] font-semibold' : 'text-[var(--text-secondary)]'}`}
+                      >
                         <span className="w-2 h-2 rounded-xs shrink-0" style={{ backgroundColor: COPPER_LAYER_COLORS[z.layer] }} />
                         {z.netName} · {z.layer}
-                      </span>
+                      </button>
                       <span className="inline-flex items-center gap-1.5 tabular-nums text-[var(--text-muted)] shrink-0">
                         {(z.areaMm2 / 100).toFixed(1)} cm²
-                        {z.zone.uuid !== 'zone-board-pour' && (
+                        {!z.zone.locked && (
                           <button
                             type="button"
+                            data-testid={`zone-delete-${z.zone.uuid}`}
                             aria-label={lang !== 'tr' ? `Delete zone ${z.netName} ${z.layer}` : `${z.netName} ${z.layer} bölgesini sil`}
-                            onClick={() =>
-                              onUpdatePcbBoard?.(
-                                (pcb) => ({ ...pcb, zones: (pcb.zones ?? []).filter((k) => k.uuid !== z.zone.uuid) }),
-                                'Bakır Bölge Silindi',
-                                `${z.netName} · ${z.layer}`
-                              )
-                            }
+                            onClick={() => deleteKeys([itemKey('zone', z.zone.uuid)])}
                             className="px-1 rounded text-rose-400 hover:bg-rose-500/15"
                           >
                             ×
@@ -5089,13 +5116,7 @@ export const PcbStudio: React.FC<PcbStudioProps> = ({
                       disabled={!availableNetNames.includes(zoneDraft.net)}
                       onClick={() =>
                         onUpdatePcbBoard?.(
-                          (pcb) => ({
-                            ...pcb,
-                            zones: [
-                              ...(pcb.zones ?? []),
-                              { uuid: `zone-${Date.now()}`, netName: zoneDraft.net, layer: zoneDraft.layer, priority: 0 },
-                            ],
-                          }),
+                          (pcb) => addZone(withBoardPourAsZone(pcb), { uuid: `zone-${Date.now()}`, netName: zoneDraft.net, layer: zoneDraft.layer }),
                           'Bakır Bölge Eklendi',
                           `${zoneDraft.net} · ${zoneDraft.layer}`
                         )

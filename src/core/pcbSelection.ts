@@ -11,9 +11,10 @@ import {
   rotateGraphic90,
   translateGraphic,
 } from './boardGraphics';
+import { type FilledZone, getEffectiveZones, withBoardPourAsZone } from './copperPour';
 import { EDGE_JOIN_MM, editGraphics, getBoardGraphics } from './boardOutline';
 import { getFootprintPadsWorldMm, movePcbTracksForFootprintDrag, resolveFootprintDef } from './edaRules';
-import { type BoxMm, type PolyMm, type PtMm, boxesNear, pointInPoly, polyBox, polyPolyNearest, rectPoly, shapePoly } from './geometry';
+import { type BoxMm, type PolyMm, type PtMm, boxesNear, pointInIsland, pointInPoly, polyBox, polyPolyNearest, rectPoly, shapePoly } from './geometry';
 import { getActiveCopperLayers, mmToNm, nmToMm } from './library';
 import { buildPcbModel, itemPolys, type PcbModel } from './pcbModel';
 import type { CopperLayer, PcbBoard, PcbCopperZone, PcbGraphicItem, PcbLayerId, PcbOutlinePoint, PcbTrack, ProjectGraph, RoutePosture } from './types';
@@ -168,7 +169,7 @@ function allCandidates(project: ProjectGraph) {
       k.locked
     );
   }
-  for (const z of project.pcb.zones ?? []) {
+  for (const z of getEffectiveZones(project)) {
     const poly = z.polygonMm && z.polygonMm.length >= 3 ? z.polygonMm.map((p) => ({ x: p.xMm, y: p.yMm })) : model.outline;
     const rings = [poly, ...(z.holesMm ?? []).map((h) => h.map((p) => ({ x: p.xMm, y: p.yMm })))];
     // Zones are picked at their border so that a board-wide pour does not swallow every click
@@ -215,6 +216,18 @@ export function pickAt(project: ProjectGraph, at: PtMm, tolMm: number, ctx: Pick
         a.d - b.d
     )
     .map(({ c }) => c.key);
+}
+
+/**
+ * Zones whose poured copper lies under a point, the active layer first. Kept apart from pickAt:
+ * a pour covers most of the board, so it is only meant when nothing else is there.
+ */
+export function pourAt(filled: FilledZone[], at: PtMm, ctx: PickContext): PcbItemKey[] {
+  if (!ctx.filter.zones || ctx.objectVisible?.('zone') === false) return [];
+  return filled
+    .filter((z) => ctx.layerVisible(z.layer) && (ctx.filter.lockedItems || !z.zone.locked) && z.islands.some((i) => pointInIsland(at.x, at.y, i)))
+    .sort((a, b) => Number(a.layer !== ctx.activeLayer) - Number(b.layer !== ctx.activeLayer))
+    .map((z) => itemKey('zone', z.zone.uuid));
 }
 
 /**
@@ -401,9 +414,10 @@ function stretchTracks(
   return out;
 }
 
-export function deleteItems(pcb: PcbBoard, sel: Iterable<PcbItemKey>): PcbBoard {
+export function deleteItems(board: PcbBoard, sel: Iterable<PcbItemKey>): PcbBoard {
   const keys = [...sel];
   const ids = (k: PcbItemKind) => uuidsOf(keys, k);
+  const pcb = ids('zone').size ? withBoardPourAsZone(board) : board;
   const [fps, tracks, vias, gfx, zones, keepouts] = (['fp', 'track', 'via', 'gfx', 'zone', 'keepout'] as const).map(ids);
   let next: PcbBoard = {
     ...pcb,

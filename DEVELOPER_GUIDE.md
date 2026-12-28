@@ -64,7 +64,7 @@ Bu belge, **HendeseLab EDA** projesinin kapsamını, klasör yapısını, kullan
 | **İkonlar & Hareket** | `lucide-react`, `motion` | `0.546.0` / `12.23.24` | CAD araç çubuğu ikonları ve arayüz geçişleri |
 | **Sunucu & API Proxy** | `express`, `dotenv`, `tsx` | `4.21.2` / `17.2.3` / `4.21.0` | Port 3000 geliştirme/üretim sunucusu, AI ve tedarikçi API proxy'si |
 | **AI SDK** | `@google/genai` | `3.9.0` | Sunucu tarafı Gemini yapılandırılmış JSON komut üretimi |
-| **Masaüstü Kabuğu** | `electron`, `electron-builder` | `33` / `25` | Windows x64 NSIS Setup & Portable `.exe` paketleme |
+| **Masaüstü Kabuğu** | `electron`, `electron-builder` | `33` / `25` | Tek dosyalık Windows x64 kurulum `.exe`'si |
 | **Test & CLI** | Node `node:test` + `tsx` | Node 22+ | Bağımlılıksız birim testleri (`npm test`) ve headless CLI |
 
 ---
@@ -82,12 +82,13 @@ Bu belge, **HendeseLab EDA** projesinin kapsamını, klasör yapısını, kullan
 │   ├── main.cjs                 # Electron pencere yaşam döngüsü (sandbox + contextIsolation)
 │   ├── projectFiles.cjs         # Kayıt klasörü, dosya okuma/yazma
 │   └── preload.cjs              # Güvenli contextBridge tanımı
-├── electron-builder.yml         # Windows NSIS & Portable .exe çıktı kuralları
+├── electron-builder.yml         # Tek dosyalık Windows kurulumunun ayarları
+├── scripts/                     # Windows kurulumunu derleme ve deneme
 ├── cli/
 │   └── hendeselab-cli.ts        # Headless CLI (validate, inspect, export)
 ├── .github/workflows/
 │   ├── checks.yml               # Her PR'da test, tip denetimi, derleme ve kart doğrulaması
-│   └── build-windows-exe.yml    # Windows .exe paketleri
+│   └── build-windows-exe.yml    # Kurulum .exe'sini derler, Windows'ta kurup dener
 └── src/
     ├── App.tsx                  # Kök çalışma alanı kabuğu, ProjectGraph state, Undo/Redo, kısayollar
     ├── main.tsx                 # React 19 giriş noktası
@@ -183,9 +184,13 @@ npm run cli -- validate preset:usb485
 
 ### Windows Masaüstü (`.exe`) Derleme
 ```bash
-ELECTRON_BUILD=true npm run build   # Göreceli yollarla (base: './') dist/ üretir
-npm run dist:win                    # NSIS Setup + Portable .exe üretir (Windows üzerinde)
+npm run dist:win    # installation/HendeseLab-EDA-Setup.exe (Windows üzerinde)
 ```
+
+- `scripts/build-windows.mjs` derler, `scripts/make-icon.mjs` simgeyi logo bileşeninden çizer, `scripts/brand-exe.cjs` simge ve sürümü programa yazar.
+- `scripts/test-installer.mjs` GitHub'ın Windows makinesinde kurulumu Node.js ve internet olmadan dener: kurar, açar, proje kaydeder, üzerine yeniden kurar, kaldırır.
+- Yayın: `package.json` sürümünü yükseltin, `v1.0.1` gibi bir etiket gönderin. İş akışı exe'yi **Releases** sayfasına koyar.
+- Uygulama kurulumdan sonra internetten bir şey indirmemelidir; yeni yazı tipi veya kütüphane eklerken CDN adresi kullanmayın.
 
 ---
 

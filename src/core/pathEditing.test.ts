@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CIRCUIT_PROTOTYPES } from './circuitPrototypes';
 import { ratsnestFromConnectivity, computeNetConnectivity } from './connectivity';
-import { fillCopperZones } from './copperPour';
+import { BOARD_POUR_ID, fillCopperZones, getEffectiveZones } from './copperPour';
 import { generateKicadPcbSExpr } from './kicadExport';
 import { mmToNm, nmToMm } from './library';
 import { extractNets } from './math';
@@ -12,9 +12,9 @@ import { alignSchItems, dragWireCorner, dragWireSegment, joinedNets } from './sc
 import { addTrackCorner, cleanTracks, dragTrackCorner, dragTrackSegment, dragVia, gripAt, removeTrackCorner } from './trackEditing';
 import type { PcbBoard, PcbCopperZone, ProjectGraph } from './types';
 import { fenceTrack, stitchZone, viaSizeFor } from './viaStitching';
-import { addAreaCorner, areaFromGraphic, areaRings, cutZone, dragAreaCorner, dragAreaEdge, mergeZones, removeAreaCorner, removeOpening } from './zoneEditing';
+import { addAreaCorner, addZone, areaFromGraphic, areaRings, cutZone, dragAreaCorner, dragAreaEdge, mergeZones, removeAreaCorner, removeOpening } from './zoneEditing';
 import { createEmptyProject } from './newProject';
-import { duplicateItems, moveItems } from './pcbSelection';
+import { DEFAULT_SELECTION_FILTER, type PickContext, deleteItems, duplicateItems, moveItems, pickAt, pourAt } from './pcbSelection';
 import { runDrc } from './edaRules';
 
 const P = (...v: number[]): Pt[] => Array.from({ length: v.length / 2 }, (_, i) => ({ x: v[2 * i], y: v[2 * i + 1] }));
@@ -158,6 +158,44 @@ const withZones = (...zones: PcbCopperZone[]) => {
   return { ...p, pcb: { ...p.pcb, zones } };
 };
 const area = (p: ProjectGraph, i = 0) => fillCopperZones(p)[i].islands.reduce((s, q) => s + q.areaMm2, 0);
+
+const ctx: PickContext = { filter: DEFAULT_SELECTION_FILTER, layerVisible: () => true, activeLayer: 'F.Cu' };
+
+test('poured copper of a ready-made board can be picked and deleted', () => {
+  const p = CIRCUIT_PROTOTYPES.find((q) => q.id === 'power-monitor')!.createProject();
+  const at = { x: 25, y: 4 };
+  assert.deepEqual(pickAt(p, at, 0.2, ctx), [], 'nothing but copper here');
+  const keys = pourAt(getPcbAnalysis(p).zones, at, ctx);
+  const layers = keys.map((k) => p.pcb.zones!.find((z) => k === `zone:${z.uuid}`)!);
+  assert.deepEqual(layers.map((z) => [z.netName, z.layer]), [['GND', 'F.Cu'], ['GND', 'B.Cu']], 'active layer first');
+  assert.equal(p.pcb.zones!.find((z) => pourAt(getPcbAnalysis(p).zones, { x: 14, y: 10 }, ctx)[0] === `zone:${z.uuid}`)?.netName, 'SRC_P');
+  assert.equal(deleteItems(p.pcb, [keys[0]]).zones!.length, p.pcb.zones!.length - 1);
+  assert.deepEqual(pourAt(getPcbAnalysis(p).zones, at, { ...ctx, filter: { ...ctx.filter, zones: false } }), []);
+});
+
+test('the board pour of the toolbar behaves like a zone', () => {
+  const p = withZones(zone('z', 10, 10, 5, 5));
+  const on: ProjectGraph = { ...p, pcb: { ...p.pcb, gndPourEnabled: true, gndPourLayer: 'B.Cu' } };
+  assert.ok(getEffectiveZones(on).some((z) => z.uuid === BOARD_POUR_ID));
+  const off = deleteItems(on.pcb, [`zone:${BOARD_POUR_ID}`]);
+  assert.equal(off.gndPourEnabled, false);
+  assert.deepEqual(off.zones!.map((z) => z.uuid), ['z']);
+  assert.equal(deleteItems(on.pcb, ['zone:z']).zones!.length, 1, 'the pour stays when another zone goes');
+});
+
+test('a zone drawn over the board does not swallow the zones inside it', () => {
+  const p = CIRCUIT_PROTOTYPES.find((q) => q.id === 'power-monitor')!.createProject();
+  const bare = { ...p.pcb, zones: p.pcb.zones!.filter((z) => !(z.netName === 'GND' && z.layer === 'F.Cu')) };
+  const pcb = addZone(bare, zone('new', 0.5, 0.5, 49, 33));
+  const filled = fillCopperZones({ ...p, pcb });
+  for (const net of ['SRC_P', 'LOAD_P', 'GND']) assert.ok(filled.find((z) => z.netName === net && z.layer === 'F.Cu')!.areaMm2 > 50, net);
+  // Drawn into the ground, it wins over the ground
+  const small = addZone(pcb, zone('small', 20, 20, 5, 5, { netName: '+3V3' }));
+  const pr = (id: string) => small.zones!.find((z) => z.uuid === id)!.priority!;
+  assert.ok(pr('small') > pr('new'));
+  const equal = addZone(withZones(zone('in', 10, 10, 5, 5, { netName: 'A', priority: 0 }), zone('cut', 0, 0, 20, 5, { netName: 'B', priority: 4 })).pcb, zone('big', 5, 3, 30, 30));
+  assert.deepEqual(equal.zones!.map((z) => z.priority), [6, 4, 5]);
+});
 
 test('zone corners and edges', () => {
   const { pcb } = withZones(zone('z', 10, 10, 20, 10));

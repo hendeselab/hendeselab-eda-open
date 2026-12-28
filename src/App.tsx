@@ -155,6 +155,7 @@ import { LibraryProjectStudio } from './components/LibraryProjectStudio';
 import { InspectorPanel } from './components/InspectorPanel';
 import { NavigatorPanel, ProjectsPanel } from './components/layout/ProjectPanels';
 import { NetCard } from './components/layout/NetCard';
+import { DocumentTabs } from './components/layout/DocumentTabs';
 import { PanelsMenu } from './components/layout/PanelsMenu';
 import type { ApplyNetRename } from './components/NetNameEditor';
 import { announceNetRename } from './components/pcb/pcbView';
@@ -3185,85 +3186,29 @@ export default function App() {
               data-testid="hardware-doc-tabs"
               className="h-9 px-2.5 border-b border-[var(--border-hairline)] bg-[var(--bg-shell)] flex items-center gap-2 shrink-0 text-[11px]"
             >
-              <div className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto">
-              <button
-                type="button"
-                data-testid="doc-tab-hub"
-                onClick={() => setActiveTab('design-hub')}
-                className={`inline-flex items-center gap-1.5 px-2.5 h-7 rounded-t border-t-2 transition-colors whitespace-nowrap shrink-0 ${
-                  activeTab === 'design-hub'
-                    ? 'border-[#20B1C8] bg-[var(--bg-panel)] text-[#20B1C8] font-semibold'
-                    : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/60'
-                }`}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span>{t(lang, 'docTab.hub')}</span>
-              </button>
-
-              <span className="h-4 w-px bg-[var(--border-subtle)] mx-1 shrink-0" aria-hidden="true" />
-
-              {activeSheets.map((sh, idx) => {
-                const isAct = activeTab === 'schematic' && currentSheet.id === sh.id;
-                return (
-                  <button
-                    key={`doctab-${sh.id}`}
-                    type="button"
-                    data-testid={`doc-tab-sheet-${idx + 1}`}
-                    onClick={() => {
-                      handleSelectSheet(sh.id);
-                      setActiveTab('schematic');
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-2.5 h-7 rounded-t border-t-2 transition-colors whitespace-nowrap shrink-0 ${
-                      isAct
-                        ? 'border-[#20B1C8] bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold'
-                        : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/60'
-                    }`}
-                  >
-                    <FileSpreadsheet className="w-3.5 h-3.5 text-[#20B1C8]" />
-                    <span>
-                      {idx + 1}. {sh.name}.SchDoc
-                    </span>
-                  </button>
-                );
-              })}
-
-              <button
-                type="button"
-                onClick={() => {
+              <DocumentTabs
+                tr={lang === 'tr'}
+                projectId={project.uuid}
+                sheets={activeSheets}
+                active={activeTab === 'schematic' ? currentSheet.id : activeTab === 'pcb' ? 'pcb' : 'hub'}
+                layers={project.pcb.stackup.layers}
+                ecoCount={ecoChanges.length}
+                hubLabel={t(lang, 'docTab.hub')}
+                addSheetLabel={t(lang, 'sch.newSheet')}
+                onOpen={(id) => {
+                  if (id === 'hub') setActiveTab('design-hub');
+                  else if (id === 'pcb') setActiveTab('pcb');
+                  else {
+                    handleSelectSheet(id);
+                    setActiveTab('schematic');
+                  }
+                }}
+                onAddSheet={() => {
                   handleAddSheet();
                   setActiveTab('schematic');
                 }}
-                title={t(lang, 'sch.newSheet')}
-                aria-label={t(lang, 'sch.newSheet')}
-                className="p-1 rounded text-[var(--text-muted)] hover:text-[#20B1C8] hover:bg-[var(--bg-hover)] shrink-0"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-
-              <span className="h-4 w-px bg-[var(--border-subtle)] mx-1 shrink-0" aria-hidden="true" />
-
-              <button
-                type="button"
-                data-testid="doc-tab-pcb"
-                onClick={() => setActiveTab('pcb')}
-                className={`inline-flex items-center gap-1.5 px-2.5 h-7 rounded-t border-t-2 transition-colors whitespace-nowrap shrink-0 ${
-                  activeTab === 'pcb'
-                    ? 'border-[#E6A444] bg-[var(--bg-panel)] text-[#E6A444] font-semibold'
-                    : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/60'
-                }`}
-              >
-                <CircuitBoard className="w-3.5 h-3.5 text-[#E6A444]" />
-                <span>Board.PcbDoc</span>
-                <span className="font-mono text-[9.5px] opacity-80">
-                  {project.pcb.stackup.layers}L
-                </span>
-                {ecoChanges.length > 0 && (
-                  <span className="px-1 rounded bg-[#E6A444] text-[#0B121F] font-mono text-[9px] font-bold">
-                    ECO {ecoChanges.length}
-                  </span>
-                )}
-              </button>
-              </div>
+                onNoneLeft={() => setActiveTab('home')}
+              />
               {isEditor && (
                 <>
                   <PanelsMenu

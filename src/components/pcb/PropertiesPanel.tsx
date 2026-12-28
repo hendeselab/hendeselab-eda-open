@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Trash2, X } from 'lucide-react';
 import { graphicHandles, moveGraphicHandle } from '../../core/boardGraphics';
 import { editGraphics, getBoardGraphics } from '../../core/boardOutline';
+import { withBoardPourAsZone } from '../../core/copperPour';
 import type { Language } from '../../core/i18n';
 import { mmToNm, nmToMm } from '../../core/library';
 import { getBoardLayers } from '../../core/pcbLayers';
@@ -142,9 +143,13 @@ export const PropertiesPanel: React.FC<{
       <React.Fragment key="p">{pick(tr ? 'Kaplama' : 'Protection', v0.protection ?? 'tented', [['tented', 'Tented'], ['plugged', 'Plugged'], ['capped', 'Capped'], ['none', tr ? 'Açık' : 'Open']], (v) => set({ protection: v as ViaProtectionType }, v))}</React.Fragment>
     );
   } else if (kind === 'zone') {
-    const z = (pcb.zones ?? []).find((x) => x.uuid === id);
+    const z = (withBoardPourAsZone(pcb).zones ?? []).find((x) => x.uuid === id);
     if (!z) return null;
-    const set = (patch: Partial<typeof z>, d: string) => onChange((b) => ({ ...b, zones: (b.zones ?? []).map((x) => (x.uuid === id ? { ...x, ...patch } : x)) }), d);
+    const set = (patch: Partial<typeof z>, d: string) =>
+      onChange((board) => {
+        const b = withBoardPourAsZone(board);
+        return { ...b, zones: (b.zones ?? []).map((x) => (x.uuid === id ? { ...x, ...patch } : x)) };
+      }, d);
     const cfg = { ...pour, ...z.config };
     const conf = (patch: Partial<CopperPourConfig>, d: string) => set({ config: { ...z.config, ...patch } }, d);
     const word = (a: string, b: string) => (tr ? a : b);

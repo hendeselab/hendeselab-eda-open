@@ -62,6 +62,8 @@ function createMainWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // Otherwise Chromium downloads a dictionary at the first start, and net names are not words
+      spellcheck: false,
     },
   });
 

@@ -143,7 +143,31 @@ export function areaFromGraphic(pcb: PcbBoard, uuid: string, to: { kind: 'zone';
   const outline = poly.map(toMm);
   const rest = editGraphics(pcb, (items) => items.filter((q) => q.uuid !== uuid));
   if (to.kind === 'keepout') return { ...rest, keepoutZones: [...(rest.keepoutZones ?? []), { uuid: id, reason: `KO_${(rest.keepoutZones?.length ?? 0) + 1}`, layer: 'All', ...areaBox(outline), polygonMm: outline }] };
-  return { ...rest, zones: [...(rest.zones ?? []), { uuid: id, netName: to.netName, layer: to.layer, polygonMm: outline, priority: nextPriority(rest) }] };
+  return addZone(rest, { uuid: id, netName: to.netName, layer: to.layer, polygonMm: outline });
 }
 
-export const nextPriority = (pcb: PcbBoard): number => Math.max(0, ...(pcb.zones ?? []).map((z) => z.priority ?? 0)) + 1;
+/**
+ * Adds a zone at the priority its shape calls for: above the zones it is drawn into, below the
+ * smaller ones it encloses. Otherwise a ground area drawn over the board would swallow them.
+ */
+export function addZone(pcb: PcbBoard, zone: PcbCopperZone): PcbBoard {
+  const own = zone.polygonMm ? regionOf(zone) : null;
+  const under: number[] = [];
+  const inside = new Map<string, number>();
+  for (const z of pcb.zones ?? []) {
+    if (z.layer !== zone.layer || z.netName === zone.netName) continue;
+    const priority = z.priority ?? 0;
+    if (!z.polygonMm) {
+      if (own) under.push(priority);
+      continue;
+    }
+    const region = regionOf(z);
+    const shared = own ? regionArea(intersectPolys(region, own)) : regionArea(region);
+    if (shared <= 1e-6) continue;
+    if (shared >= regionArea(region) * 0.98) inside.set(z.uuid, priority);
+    else under.push(priority);
+  }
+  const priority = under.length ? Math.max(...under) + 1 : 0;
+  const lift = inside.size ? Math.max(0, priority + 1 - Math.min(...inside.values())) : 0;
+  return { ...pcb, zones: [...(pcb.zones ?? []).map((z) => (lift && inside.has(z.uuid) ? { ...z, priority: (z.priority ?? 0) + lift } : z)), { ...zone, priority }] };
+}

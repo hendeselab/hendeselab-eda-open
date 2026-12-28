@@ -26,7 +26,9 @@
 
 ## Kurulum
 
-Hazır Windows kurulumu, tarayıcıda çalıştırma ve güncelleme adımları: [`KURULUM.md`](./KURULUM.md)
+**Windows:** [HendeseLab-EDA-Setup.exe](../../releases/latest/download/HendeseLab-EDA-Setup.exe) dosyasını indirip çift tıklayın. Başka bir program gerekmez.
+
+Tarayıcıda çalıştırma, kendiniz derleme ve sorun giderme: [`KURULUM.md`](./KURULUM.md)
 
 ```bash
 npm install
